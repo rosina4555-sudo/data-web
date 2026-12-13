@@ -7,7 +7,7 @@ import { isValidGhanaPhone, networkForPrefix, normalizePhone, phoneHint } from '
 import { toast } from '../services/toast'
 import StatusPill from './StatusPill.vue'
 import Logo from './Logo.vue'
-import { SITE_CLOSED, CLOSURE } from '../services/closure'
+import { siteClosed, CLOSURE } from '../services/closure'
 
 const props = defineProps({
   network: { type: Object, required: true },
@@ -37,9 +37,9 @@ const networkGood = computed(() => {
 const phoneValid = computed(() => isValidGhanaPhone(normalizePhone(phone.value)))
 // Last line of defence for the closure: even if this modal is somehow open
 // (an old tab, a console path), no order may be created from it.
-const paused = SITE_CLOSED
+const paused = computed(() => siteClosed.value)
 const canBuy = computed(
-  () => !paused && phoneValid.value && ['form'].includes(step.value),
+  () => !paused.value && phoneValid.value && ['form'].includes(step.value),
 )
 const networkMatchHint = computed(() => {
   if (!phoneHint(phone.value) || !networkForPrefix(phoneHint(phone.value))) return null
@@ -108,7 +108,7 @@ const pollUntilSettled = async () => {
 }
 
 const buy = async () => {
-  if (paused) {
+  if (paused.value) {
     toast(CLOSURE.title, 'info')
     return
   }

@@ -1,7 +1,7 @@
 /**
  * Temporary closure switch.
  *
- * While `SITE_CLOSED` is true the router renders the closure notice for every
+ * While the shop is closed the router renders the closure notice for every
  * public page — the home page, a shopfront, a bookmarked bundle link — so
  * nothing public loads real catalogue data and no checkout can be opened.
  * Order tracking and the admin console stay reachable, so people can still
@@ -10,22 +10,33 @@
  * their console must not become a way back into a shop that is meant to be
  * shut.
  *
- * Controlled from `.env` at build time:
+ * The state is seeded from `.env` at build time and then replaced by the
+ * server's answer at boot, so staff can flip the switch from the admin console
+ * without rebuilding:
  *
  *   VITE_SITE_CLOSED=true    # closed (also 1 / on / yes)
  *   VITE_SITE_CLOSED=false   # open   (also 0 / off / no)
  *
- * Reopening is therefore a deploy with `VITE_SITE_CLOSED=false`; no other file
- * changes. Unset or unrecognised defaults to closed, so a build that forgets
- * the variable cannot quietly reopen a shop that is meant to be shut.
+ * Unset or unrecognised defaults to closed, so a build that cannot reach the
+ * server cannot quietly reopen a shop that is meant to be shut. A server that
+ * says "open" overrides a stale closed build flag.
  */
+import { ref } from 'vue'
+
 const flag = (value, fallback) => {
   if (value === undefined || value === null || String(value).trim() === '') return fallback
 
   return !['false', '0', 'off', 'no'].includes(String(value).trim().toLowerCase())
 }
 
-export const SITE_CLOSED = flag(import.meta.env.VITE_SITE_CLOSED, true)
+const DEFAULT_CLOSED = flag(import.meta.env.VITE_SITE_CLOSED, true)
+
+/** Live state of the shop. Written by App.vue from GET /v1/site/status. */
+export const siteClosed = ref(DEFAULT_CLOSED)
+
+export const setSiteClosed = (value) => {
+  siteClosed.value = !!value
+}
 
 /**
  * Routes that keep working while the shop is closed. Everything else is
@@ -45,10 +56,11 @@ export const isRouteAllowedWhileClosed = (hash = '') => {
 }
 
 /** True when this hash should render the closure notice instead of the page. */
-export const closureBlocks = (hash = '') => SITE_CLOSED && !isRouteAllowedWhileClosed(hash)
+export const closureBlocks = (hash = '') =>
+  siteClosed.value && !isRouteAllowedWhileClosed(hash)
 
 /** False while the shop is closed — every purchase path checks this. */
-export const purchasesOpen = () => !SITE_CLOSED
+export const purchasesOpen = () => !siteClosed.value
 
 export const CLOSURE = {
   badge: 'A quick notice',

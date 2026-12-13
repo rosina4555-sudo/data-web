@@ -19,7 +19,7 @@ import { money, newIdempotencyKey } from '../../utils/partners'
 import { currency } from '../../utils/format'
 import { isValidGhanaPhone, normalizePhone, networkForPrefix } from '../../utils/phone'
 import LoadError from '../LoadError.vue'
-import { SITE_CLOSED, CLOSURE } from '../../services/closure'
+import { siteClosed, CLOSURE } from '../../services/closure'
 
 const networks = ref([])
 const activeNetwork = ref(null)
@@ -49,11 +49,11 @@ const shortByMinor = computed(() =>
 )
 
 // Purchases are paused for as long as the shop is closed, dealers included.
-const paused = SITE_CLOSED
+const paused = computed(() => siteClosed.value)
 
 const canBuy = computed(
   () =>
-    !paused &&
+    !paused.value &&
     selected.value &&
     isValidGhanaPhone(phone.value.trim()) &&
     !purchasing.value &&
@@ -103,7 +103,7 @@ const pick = (pkg) => {
 }
 
 const buy = async () => {
-  if (paused) {
+  if (paused.value) {
     toast(CLOSURE.title, 'info')
     return
   }

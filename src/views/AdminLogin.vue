@@ -30,7 +30,7 @@ const submit = async () => {
   <div class="flex min-h-screen flex-col items-center justify-center px-4 py-10 text-ink">
     <div class="mb-6 flex flex-col items-center gap-2">
       <Logo :size="40" :text-class="'text-2xl font-heading font-bold tracking-tight'" />
-      <p class="text-xs font-semibold tracking-widest text-muted uppercase">Admin console</p>
+      <p class="text-xs font-semibold tracking-widest text-muted uppercase">Welcome back</p>
     </div>
 
     <form class="clay w-full max-w-sm rounded-3xl bg-surface p-6 sm:p-8" @submit.prevent="submit">
@@ -45,7 +45,7 @@ const submit = async () => {
             type="email"
             autocomplete="email"
             required
-            placeholder="admin@datapadi.com"
+            placeholder="you@datapadi.com"
             class="clay-well w-full rounded-2xl bg-bg px-4 py-3 text-sm font-medium text-brand-dark outline-none transition placeholder:text-muted/40 focus:bg-surface"
           />
         </label>

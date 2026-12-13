@@ -228,6 +228,10 @@ export const adminApi = {
     request('POST', '/v1/admin/login', { email, password }, { allow401: true }),
   me: () => request('GET', '/v1/admin/me'),
 
+  // Shop open/close switch shown on the overview page.
+  getSiteStatus: () => request('GET', '/v1/admin/site'),
+  setSiteStatus: (closed) => request('PUT', '/v1/admin/site', { closed }),
+
   // Networks
   getNetworks: (params = {}) => {
     const qs = new URLSearchParams(params).toString()

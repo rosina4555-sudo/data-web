@@ -13,7 +13,8 @@ import StoreLogin from './views/StoreLogin.vue'
 import StoreView from './views/StoreView.vue'
 import ClosedView from './views/ClosedView.vue'
 import ToastHost from './components/ToastHost.vue'
-import { closureBlocks } from './services/closure'
+import { closureBlocks, setSiteClosed } from './services/closure'
+import { fetchSiteStatus } from './services/siteStatus'
 import { isAuthenticated } from './services/auth'
 import { partnerIsAuthenticated } from './services/partnerApi'
 import { tenantIsAuthenticated } from './services/tenantApi'
@@ -75,6 +76,15 @@ const ready = ref(false)
 // mounted, so no catalogue request or checkout can happen from it.
 const closureBlocked = computed(() => closureBlocks(hash.value))
 
+// The build-time flag only seeds the switch; the server's answer is what this
+// session actually honours. A closed build that has since been reopened must
+// not stay shut for visitors, and the reverse is how staff close the shop.
+let statusTimer = null
+const refreshSiteStatus = async () => {
+  const status = await fetchSiteStatus()
+  if (status) setSiteClosed(status.closed)
+}
+
 const syncSession = async () => {
   // Nothing on an allowed console route is behind the closure, and nothing the
   // closure replaces carries a session — so while the shop is shut, skip the
@@ -108,10 +118,19 @@ const onHash = async () => {
 
 onMounted(async () => {
   window.addEventListener('hashchange', onHash)
+  // Ask the server before the first render decides what the visitor sees: a
+  // stale build flag must not outvote the live switch.
+  await refreshSiteStatus()
   await syncSession()
   ready.value = true
+  // A visitor already on the page learns about a closure without refreshing.
+  // The endpoint is a single row read, so a minute is cheap enough.
+  statusTimer = setInterval(refreshSiteStatus, 60000)
 })
-onUnmounted(() => window.removeEventListener('hashchange', onHash))
+onUnmounted(() => {
+  window.removeEventListener('hashchange', onHash)
+  if (statusTimer) clearInterval(statusTimer)
+})
 
 const isHome = computed(() => hash.value === '#/' || hash.value === '#/home')
 const isTrack = computed(() => hash.value.startsWith('#/track'))

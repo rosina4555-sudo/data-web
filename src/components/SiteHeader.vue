@@ -22,7 +22,7 @@ const NAV_LINKS = [
 const PORTALS = [
   { href: '#/partners', label: 'Dealer console', sub: 'Sell data with us', icon: 'partner', primary: true },
   { href: '#/stores', label: 'Sell data', sub: 'Run your own shop', icon: 'store' },
-  { href: '#/admin', label: 'Login', sub: 'Staff console', icon: 'login' },
+  { href: '#/admin', label: 'Login', icon: 'login' },
 ]
 
 /* Stroke-based glyphs (lucide-style) — injected into <svg> as trusted static markup. */
@@ -199,7 +199,7 @@ onUnmounted(() => {
               </span>
               <span class="flex-1">
                 <span class="block font-heading text-sm font-bold tracking-tight">{{ p.label }}</span>
-                <span class="block text-xs font-medium" :class="p.primary ? 'text-white/70' : 'text-white/50'">{{ p.sub }}</span>
+                <span v-if="p.sub" class="block text-xs font-medium" :class="p.primary ? 'text-white/70' : 'text-white/50'">{{ p.sub }}</span>
               </span>
               <svg class="h-4 w-4 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" v-html="ICON_PATHS.chevron"></svg>
             </a>

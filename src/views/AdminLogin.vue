@@ -35,7 +35,6 @@ const submit = async () => {
 
     <form class="clay w-full max-w-sm rounded-3xl bg-surface p-6 sm:p-8" @submit.prevent="submit">
       <h1 class="font-heading text-lg font-bold tracking-tight text-brand-dark">Sign in</h1>
-      <p class="mt-1 text-xs text-muted">Access the DataPadi control panel.</p>
 
       <div class="mt-5 space-y-4">
         <label class="block">

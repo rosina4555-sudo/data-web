@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { api } from '../services/api'
 import { openPaystack } from '../services/payment'
-import { currency, isActivePayment } from '../utils/format'
+import { currency, isActivePayment, formatDateTime } from '../utils/format'
 import { toast } from '../services/toast'
 import StatusPill from '../components/StatusPill.vue'
 import SiteHeader from '../components/SiteHeader.vue'
@@ -172,7 +172,7 @@ onMounted(() => {
                 <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-brand/10 pt-3">
                   <div class="flex items-baseline gap-3">
                     <span class="font-heading text-lg font-bold text-brand">{{ currency(order.amount) }}</span>
-                    <span class="text-[11px] text-muted">{{ new Date(order.created_at).toLocaleDateString('en-GH', { day: 'numeric', month: 'short', year: 'numeric' }) }}</span>
+                    <span class="text-[11px] text-muted">{{ formatDateTime(order.created_at) }}</span>
                   </div>
                   <div class="flex items-center gap-2">
                     <button

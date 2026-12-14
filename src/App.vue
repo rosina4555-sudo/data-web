@@ -5,6 +5,7 @@ import TrackOrderView from './views/TrackOrderView.vue'
 import DocsView from './views/DocsView.vue'
 import AdminLogin from './views/AdminLogin.vue'
 import AdminView from './views/AdminView.vue'
+import FeeShareView from './views/FeeShareView.vue'
 import PartnersLogin from './views/PartnersLogin.vue'
 import PartnersView from './views/PartnersView.vue'
 import TenantView from './views/TenantView.vue'
@@ -29,9 +30,15 @@ const ALIASES = [
   ['#/partner', '#/partners'],
   ['#/tenant', '#/partners'],
   ['#/dashboard', '#/partners'],
+  ['#/fees', '#/feeshare'],
+  ['#/fee-share', '#/feeshare'],
 ]
 
 const readHash = () => {
+  if (/^\/feeshare\/?$/.test(window.location.pathname)) {
+    window.history.replaceState(null, '', '/#/feeshare')
+    return '#/feeshare'
+  }
   const raw = window.location.hash || '#/'
   // A storefront's public address is a shop name, not a page id:
   // #/s/ama-data. The longer spelling is kept working so a link that was
@@ -91,7 +98,7 @@ const syncSession = async () => {
   // round trips entirely.
   if (closureBlocked.value) return
 
-  if (hash.value.startsWith('#/admin') && !authed.value) {
+  if ((hash.value.startsWith('#/admin') || hash.value === '#/feeshare') && !authed.value) {
     authed.value = await isAuthenticated()
   }
   if (hash.value.startsWith('#/partners') && !partnerAuthed.value && !tenantAuthed.value) {
@@ -136,6 +143,9 @@ const isHome = computed(() => hash.value === '#/' || hash.value === '#/home')
 const isTrack = computed(() => hash.value.startsWith('#/track'))
 const isDocs = computed(() => hash.value.startsWith('#/docs'))
 const isAdminHub = computed(() => hash.value.startsWith('#/admin'))
+const isFeeShareHub = computed(() => hash.value === '#/feeshare')
+const isFeeShareLogin = computed(() => isFeeShareHub.value && !authed.value)
+const isFeeShareDashboard = computed(() => isFeeShareHub.value && authed.value)
 const isLogin = computed(() => isAdminHub.value && !authed.value)
 const isDashboard = computed(() => isAdminHub.value && authed.value)
 
@@ -171,6 +181,7 @@ const knownHash = computed(
     isTrack.value ||
     isDocs.value ||
     isAdminHub.value ||
+    isFeeShareHub.value ||
     isPartnersHub.value ||
     isStoresHub.value ||
     isStorefront.value,
@@ -215,6 +226,8 @@ const onStoreAuthenticated = () => {
     <StoreView v-else-if="isStoresDashboard" />
     <AdminLogin v-else-if="isLogin" @authenticated="onAuthenticated" />
     <AdminView v-else-if="isDashboard" @logout="onLogout" />
+    <AdminLogin v-else-if="isFeeShareLogin" redirect="#/feeshare" @authenticated="onAuthenticated" />
+    <FeeShareView v-else-if="isFeeShareDashboard" />
     <PartnersLogin
       v-else-if="isPartnersLogin"
       @authenticated="onPartnerAuthenticated"

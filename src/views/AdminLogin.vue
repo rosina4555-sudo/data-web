@@ -5,6 +5,9 @@ import { toast } from '../services/toast'
 import Logo from '../components/Logo.vue'
 
 const emit = defineEmits(['authenticated'])
+const props = defineProps({
+  redirect: { type: String, default: '#/admin' },
+})
 
 const email = ref('')
 const password = ref('')
@@ -19,7 +22,7 @@ const submit = async () => {
   if (res.ok) {
     toast('Welcome back!', 'success')
     emit('authenticated')
-    window.location.hash = '#/admin'
+    window.location.hash = props.redirect
   } else {
     toast(res.error || 'Login failed', 'error')
   }

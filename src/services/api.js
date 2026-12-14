@@ -349,4 +349,9 @@ export const adminApi = {
     const qs = new URLSearchParams(params).toString()
     return request('GET', `/v1/admin/analytics/providers${qs ? '?' + qs : ''}`)
   },
+
+  getPaystackFeeShare: (params = {}) => {
+    const qs = new URLSearchParams(params).toString()
+    return request('GET', `/v1/admin/paystack-fee-share${qs ? '?' + qs : ''}`, null, { loginRoute: '#/feeshare' })
+  },
 }

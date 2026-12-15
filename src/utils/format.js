@@ -5,6 +5,12 @@
 export const currency = (value) =>
   `₵${Number(value || 0).toFixed(2)}`
 
+/** GH₵ prefix, strips trailing zeros — e.g. 4.9 → "GH₵4.9", 9.75 → "GH₵9.75". */
+export const currencyGH = (value) => {
+  const n = Number(value || 0)
+  return `GH₵${n % 1 === 0 ? n.toFixed(0) : String(n)}`
+}
+
 export const formatDate = (iso) => {
   if (!iso) return '—'
   const d = new Date(iso)

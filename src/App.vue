@@ -10,6 +10,7 @@ import PartnersLogin from './views/PartnersLogin.vue'
 import PartnersView from './views/PartnersView.vue'
 import TenantView from './views/TenantView.vue'
 import StorefrontView from './views/StorefrontView.vue'
+import StorefrontNetworkView from './views/StorefrontNetworkView.vue'
 import StoreLogin from './views/StoreLogin.vue'
 import StoreView from './views/StoreView.vue'
 import ClosedView from './views/ClosedView.vue'
@@ -155,9 +156,11 @@ const isPartnersHub = computed(() => hash.value.startsWith('#/partners'))
 
 // The public shop and the seller console are separate destinations with
 // separate sessions. Public first: '#/s/...' must never be mistaken for a hub.
-const storefrontMatch = computed(() => hash.value.match(/^#\/s\/([^/?#]+)/))
+// '#/s/{slug}' is the shop home; '#/s/{slug}/{network}' is a per-network listing.
+const storefrontMatch = computed(() => hash.value.match(/^#\/s\/([^/?#]+)(?:\/([^/?#]+))?/))
 const isStorefront = computed(() => !!storefrontMatch.value)
 const storefrontSlug = computed(() => storefrontMatch.value?.[1] || '')
+const storefrontNetwork = computed(() => storefrontMatch.value?.[2] || '')
 const isStoresHub = computed(() => hash.value.startsWith('#/stores'))
 const isStoresLogin = computed(() => isStoresHub.value && !storeAuthed.value)
 const isStoresDashboard = computed(() => isStoresHub.value && storeAuthed.value)
@@ -221,6 +224,11 @@ const onStoreAuthenticated = () => {
     <HomeView v-else-if="isHome || !knownHash" />
     <TrackOrderView v-else-if="isTrack" />
     <DocsView v-else-if="isDocs" />
+    <StorefrontNetworkView
+      v-else-if="isStorefront && storefrontNetwork"
+      :slug="storefrontSlug"
+      :network-code="storefrontNetwork"
+    />
     <StorefrontView v-else-if="isStorefront" :slug="storefrontSlug" />
     <StoreLogin v-else-if="isStoresLogin" @authenticated="onStoreAuthenticated" />
     <StoreView v-else-if="isStoresDashboard" />

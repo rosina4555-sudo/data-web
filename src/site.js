@@ -38,3 +38,21 @@ export const NETWORK_BTN = {
   TELECEL: { grad: 'from-red-600 to-rose-800', glow: 'rgba(220, 38, 38, 0.5)' },
   DEFAULT: { grad: 'from-accent to-accent-dark', glow: 'rgba(245, 166, 35, 0.6)' },
 }
+
+/** Solid header background for the per-network bundle listing page. */
+export const NETWORK_HEADER = {
+  MTN: 'bg-gradient-to-br from-[#ffd400] via-[#ffc400] to-[#ffab00]',
+  AIRTELTIGO: 'bg-gradient-to-br from-[#2f6bff] to-[#0a2cc4]',
+  AT: 'bg-gradient-to-br from-[#2f6bff] to-[#0a2cc4]',
+  TELECEL: 'bg-gradient-to-br from-[#ff3b5f] to-[#c0001c]',
+  DEFAULT: 'bg-gradient-to-br from-brand to-brand-dark',
+}
+
+/** Short display label used on logo tiles and header titles. */
+export const NETWORK_SHORT = {
+  MTN: 'MTN',
+  AIRTELTIGO: 'Tigo',
+  AT: 'AT',
+  TELECEL: 'Telecel',
+  DEFAULT: 'Data',
+}

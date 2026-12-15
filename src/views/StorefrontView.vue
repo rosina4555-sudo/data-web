@@ -9,10 +9,9 @@
  */
 import { ref, computed, watch } from 'vue'
 import { storefrontApi } from '../services/storeApi'
-import { currency, NETWORK_DOT } from '../utils/format'
+import { currency } from '../utils/format'
 import { toast } from '../services/toast'
-import PackageCarousel from '../components/PackageCarousel.vue'
-import CheckoutModal from '../components/CheckoutModal.vue'
+import NetworkLogo from '../components/NetworkLogo.vue'
 import Logo from '../components/Logo.vue'
 import StoreHeader from '../components/store/StoreHeader.vue'
 
@@ -24,16 +23,6 @@ const store = ref(null)
 const catalog = ref([])
 const loading = ref(true)
 const error = ref('')
-const checkout = ref(null)
-
-// PackageCard was built for the retail catalog, so the shop's own shape is
-// translated here rather than forking the card.
-const toCard = (row) => ({
-  id: row.package_id,
-  name: row.name,
-  sell_price: Number(row.price_minor || 0) / 100,
-  size_label: row.size_label,
-})
 
 const networks = computed(() => {
   const groups = new Map()
@@ -46,13 +35,56 @@ const networks = computed(() => {
     groups.get(code).packages.push(row)
   }
 
-  // Cards are precomputed so the carousel receives the same shape the
-  // marketplace grid does.
-  return [...groups.values()].map((group) => ({
-    ...group,
-    cards: group.packages.map(toCard),
-  }))
+  return [...groups.values()]
 })
+
+// Brand card look for each network, matching the official brand colours.
+const NETWORK_CARDS = {
+  MTN: {
+    bg: 'bg-gradient-to-r from-[#ffe45e] via-[#ffcc00] to-[#ffb000]',
+    tile: 'bg-white/20',
+    tone: 'brand',
+    title: 'text-[#17140c]',
+    sub: 'text-[#17140c]/80',
+    divider: 'bg-[#17140c]/20',
+    chevron: 'text-[#17140c]',
+  },
+  AIRTELTIGO: {
+    bg: 'bg-gradient-to-r from-[#2f6bff] via-[#1642e6] to-[#0a2cc4]',
+    tile: 'bg-white/20',
+    tone: 'light',
+    title: 'text-white',
+    sub: 'text-white/90',
+    divider: 'bg-white/35',
+    chevron: 'text-white',
+  },
+  TELECEL: {
+    bg: 'bg-gradient-to-r from-[#ff3b5f] via-[#ee1836] to-[#c0001c]',
+    tile: 'bg-white/20',
+    tone: 'light',
+    title: 'text-white',
+    sub: 'text-white/90',
+    divider: 'bg-white/35',
+    chevron: 'text-white',
+  },
+  DEFAULT: {
+    bg: 'bg-gradient-to-r from-brand-dark via-brand to-accent',
+    tile: 'bg-white/20',
+    tone: 'light',
+    title: 'text-white',
+    sub: 'text-white/90',
+    divider: 'bg-white/35',
+    chevron: 'text-white',
+  },
+}
+
+const cardFor = (network) => {
+  const code = (network.code || '').toUpperCase()
+  const key = code === 'AT' ? 'AIRTELTIGO' : code
+  const card = NETWORK_CARDS[key] || NETWORK_CARDS.DEFAULT
+  const label = key === 'AIRTELTIGO' ? 'Tigo' : network.name || code
+  return { ...card, label }
+}
 
 const bundleCount = computed(() => catalog.value.length)
 const fromPrice = computed(() => {
@@ -91,31 +123,8 @@ const load = async () => {
 
 watch(() => props.slug, load, { immediate: true })
 
-const openCheckout = (pkg, network) => {
-  const row = catalog.value.find((item) => item.package_id === pkg.id)
-  if (!row) return
-  checkout.value = {
-    network: { code: network.code, name: network.name },
-    pkg: { ...toCard(row), name: row.name },
-    row,
-  }
-  window.dispatchEvent(new CustomEvent('dp:scroll-lock', { detail: true }))
-}
-
-const closeCheckout = () => {
-  checkout.value = null
-  window.dispatchEvent(new CustomEvent('dp:scroll-lock', { detail: false }))
-}
-
-const createStoreOrder = (phone, key) =>
-  storefrontApi.createOrder(props.slug, checkout.value.row.package_id, phone, key)
-
-const goTrack = (ref = '') => {
-  closeCheckout()
-  const store = `store=${encodeURIComponent(props.slug)}`
-  window.location.hash = ref
-    ? `#/track?${store}&ref=${encodeURIComponent(ref)}`
-    : `#/track?${store}`
+const openNetwork = (network) => {
+  window.location.hash = `#/s/${encodeURIComponent(props.slug)}/${encodeURIComponent(network.code)}`
 }
 
 const share = async () => {
@@ -213,25 +222,61 @@ const share = async () => {
           </dl>
         </section>
 
-        <!-- Catalog -->
-        <section v-if="networks.length" class="mt-7 space-y-8">
-          <div v-for="network in networks" :key="network.code">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="font-heading flex items-center gap-2 text-base font-bold tracking-tight text-brand-dark sm:text-xl">
-                <span class="h-2.5 w-2.5 rounded-full" :class="NETWORK_DOT[network.code] || 'bg-brand'"></span>
-                {{ network.name }}
-              </h2>
-              <span class="text-[11px] font-semibold text-muted">{{ network.packages.length }} bundle{{ network.packages.length === 1 ? '' : 's' }}</span>
-            </div>
+        <!-- Network list — full-width brand cards, tap to open the listing. -->
+        <section v-if="networks.length" class="mt-7 space-y-4">
+          <button
+            v-for="network in networks"
+            :key="network.code"
+            type="button"
+            class="group relative isolate flex w-full items-center gap-3.5 overflow-hidden rounded-[1.75rem] px-4 py-4 text-left shadow-[0_12px_28px_-16px_rgba(11,46,32,0.45)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-16px_rgba(11,46,32,0.5)] active:translate-y-0 sm:gap-5 sm:px-5 sm:py-5"
+            :class="cardFor(network).bg"
+            @click="openNetwork(network)"
+          >
+            <!-- Soft diagonal highlight on the right, like the brand artwork. -->
+            <span
+              class="pointer-events-none absolute -top-1/2 -right-10 -z-10 h-[200%] w-1/2 rotate-[22deg] bg-white/15"
+              aria-hidden="true"
+            ></span>
+            <span
+              class="pointer-events-none absolute -bottom-1/2 right-16 -z-10 h-[200%] w-1/4 rotate-[22deg] bg-white/10"
+              aria-hidden="true"
+            ></span>
 
-            <div class="mt-3">
-              <PackageCarousel
-                :packages="network.cards"
-                :network="{ code: network.code, name: network.name }"
-                @buy="(pkg) => openCheckout(pkg, network)"
-              />
-            </div>
-          </div>
+            <span
+              class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl p-1 sm:h-[4.5rem] sm:w-[4.5rem]"
+              :class="cardFor(network).tile"
+            >
+              <NetworkLogo :code="network.code" :size="62" :tone="cardFor(network).tone" />
+            </span>
+
+            <span class="h-11 w-px shrink-0" :class="cardFor(network).divider" aria-hidden="true"></span>
+
+            <span class="min-w-0 flex-1">
+              <span
+                class="font-heading block truncate text-lg leading-tight font-bold tracking-tight sm:text-xl"
+                :class="cardFor(network).title"
+              >
+                {{ cardFor(network).label }}
+              </span>
+              <span class="mt-1 block text-xs font-medium sm:text-[13px]" :class="cardFor(network).sub">
+                Data • Airtime • Bundles
+              </span>
+            </span>
+
+            <svg
+              class="h-6 w-6 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+              :class="cardFor(network).chevron"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
         </section>
 
         <section v-else class="clay mt-7 rounded-3xl bg-surface px-6 py-14 text-center">
@@ -253,14 +298,5 @@ const share = async () => {
         </footer>
       </template>
     </main>
-
-    <CheckoutModal
-      v-if="checkout"
-      :network="checkout.network"
-      :pkg="checkout.pkg"
-      :create-order="createStoreOrder"
-      @close="closeCheckout"
-      @track="goTrack"
-    />
   </div>
 </template>

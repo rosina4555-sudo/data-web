@@ -89,21 +89,23 @@ const statusClass = (status) => ({
 
     <template v-else-if="data">
       <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label="Pending pot" :value="minor(data.pending_minor)" />
+        <KpiCard label="Owed now" :value="minor(data.pending_minor)" />
         <KpiCard label="Reserved" :value="minor(data.reserved_minor)" />
         <KpiCard label="Sent total" :value="minor(data.transferred_minor)" />
         <KpiCard label="Paystack balance" :value="data.balance_minor === null ? '—' : minor(data.balance_minor)" />
         <KpiCard label="Next transfer" :value="minor(data.next_send_minor)" />
-        <KpiCard label="Today's pot" :value="minor(data.today_pending_minor)" />
-        <KpiCard label="Processing" :value="transferTotals.processing?.count || 0" />
+        <KpiCard label="Today's fees" :value="minor(data.today_pending_minor)" />
+        <KpiCard label="Target chunk" :value="minor(data.target_minor || data.next_send_minor)" />
         <KpiCard label="Failed" :value="transferTotals.failed?.count || 0" />
       </div>
 
-      <div v-if="data.balance_error || staleTransfers.length" class="clay-sm rounded-2xl bg-amber-50/70 p-4 text-sm text-amber-900">
-        <p v-if="data.balance_error" class="font-semibold">Balance check: {{ data.balance_error }}</p>
+      <div v-if="data.warning || data.balance_error || staleTransfers.length" class="clay-sm rounded-2xl bg-amber-50/70 p-4 text-sm text-amber-900">
+        <p v-if="data.warning" class="font-semibold">{{ data.warning }}</p>
+        <p v-if="data.balance_error" class="mt-1 font-semibold">Balance check: {{ data.balance_error }}</p>
         <p v-if="staleTransfers.length" class="mt-1">
           {{ staleTransfers.length }} transfer{{ staleTransfers.length === 1 ? '' : 's' }} have been processing for over a day.
         </p>
+        <p v-if="data.oldest_pending_day" class="mt-1">Oldest recorded fee day: {{ data.oldest_pending_day }} ({{ data.pending_age_days || 0 }} day{{ (data.pending_age_days || 0) === 1 ? '' : 's' }} ago).</p>
       </div>
 
       <div class="clay rounded-3xl bg-surface p-5">

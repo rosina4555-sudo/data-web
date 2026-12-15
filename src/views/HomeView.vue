@@ -1,21 +1,63 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { SITE, NETWORK_COLORS } from '../site'
-import { NETWORK_DOT } from '../utils/format'
+import { SITE } from '../site'
 import { api } from '../services/api'
 import { currency } from '../utils/format'
-import PackageCarousel from '../components/PackageCarousel.vue'
-import CheckoutModal from '../components/CheckoutModal.vue'
+import NetworkLogo from '../components/NetworkLogo.vue'
 import Logo from '../components/Logo.vue'
 import SiteHeader from '../components/SiteHeader.vue'
 
+// Brand card look for each network, same as the storefront home cards.
+const NETWORK_CARDS = {
+  MTN: {
+    bg: 'bg-gradient-to-r from-[#ffe45e] via-[#ffcc00] to-[#ffb000]',
+    tile: 'bg-white/20',
+    tone: 'brand',
+    title: 'text-[#17140c]',
+    sub: 'text-[#17140c]/80',
+    divider: 'bg-[#17140c]/20',
+    chevron: 'text-[#17140c]',
+  },
+  AIRTELTIGO: {
+    bg: 'bg-gradient-to-r from-[#2f6bff] via-[#1642e6] to-[#0a2cc4]',
+    tile: 'bg-white/20',
+    tone: 'light',
+    title: 'text-white',
+    sub: 'text-white/90',
+    divider: 'bg-white/35',
+    chevron: 'text-white',
+  },
+  TELECEL: {
+    bg: 'bg-gradient-to-r from-[#ff3b5f] via-[#ee1836] to-[#c0001c]',
+    tile: 'bg-white/20',
+    tone: 'light',
+    title: 'text-white',
+    sub: 'text-white/90',
+    divider: 'bg-white/35',
+    chevron: 'text-white',
+  },
+  DEFAULT: {
+    bg: 'bg-gradient-to-r from-brand-dark via-brand to-accent',
+    tile: 'bg-white/20',
+    tone: 'light',
+    title: 'text-white',
+    sub: 'text-white/90',
+    divider: 'bg-white/35',
+    chevron: 'text-white',
+  },
+}
+
+const cardFor = (network) => {
+  const code = (network.code || '').toUpperCase()
+  const key = code === 'AT' ? 'AIRTELTIGO' : code
+  const card = NETWORK_CARDS[key] || NETWORK_CARDS.DEFAULT
+  const label = key === 'AIRTELTIGO' ? 'Tigo' : network.name || code
+  return { ...card, label }
+}
+
 const searchQuery = ref('')
 const networks = ref([])
-const selectedNetwork = ref(null)
-const packages = ref([])
-const packagesLoading = ref(true)
-const packagesError = ref('')
-const checkout = ref(null) // { network, pkg }
+const packages = ref([]) // only for the hero bundle count and price range
 
 const loading = ref(true)
 const loadError = ref('')
@@ -75,7 +117,7 @@ onMounted(async () => {
   try {
     const res = await api.getNetworks()
     networks.value = res.data || res.networks || []
-    if (networks.value.length) selectNetwork(networks.value[0])
+    if (networks.value.length) loadPackages(networks.value[0].id)
   } catch (err) {
     loadError.value = err?.message || 'Failed to load networks.'
   } finally {
@@ -83,49 +125,31 @@ onMounted(async () => {
   }
 })
 
-const selectNetwork = (network) => {
-  if (!network) return
-  selectedNetwork.value = network
-  loadPackages(network.id)
-}
-
-const loadPackages = async (id, silent = false) => {
-  packagesLoading.value = true
-  packagesError.value = ''
-  if (!silent) packages.value = []
+const loadPackages = async (id) => {
   try {
     const res = await api.getPackages(id)
     packages.value = res.data || res.packages || []
-  } catch (err) {
-    packagesError.value = err?.message || 'Failed to load bundles. Please refresh.'
-  } finally {
-    packagesLoading.value = false
+  } catch {
+    packages.value = []
   }
 }
 
-const filteredPackages = computed(() => {
+const filteredNetworks = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  if (!q) return packages.value
-  return packages.value.filter(
-    (p) =>
-      (p.name || '').toLowerCase().includes(q) ||
-      (p.provider_package?.size_label || '').toLowerCase().includes(q),
+  if (!q) return networks.value
+  return networks.value.filter(
+    (n) =>
+      (n.name || '').toLowerCase().includes(q) ||
+      (n.code || '').toLowerCase().includes(q),
   )
 })
 
-const handleBuy = (pkg) => {
-  checkout.value = { network: selectedNetwork.value, pkg }
-  window.dispatchEvent(new CustomEvent('dp:scroll-lock', { detail: true }))
+const openNetwork = (network) => {
+  window.location.hash = `#/n/${encodeURIComponent(network.code)}`
 }
 
-const closeCheckout = () => {
-  checkout.value = null
-  window.dispatchEvent(new CustomEvent('dp:scroll-lock', { detail: false }))
-}
-
-const goTrack = (ref = '') => {
-  closeCheckout()
-  window.location.hash = ref ? `#/track?ref=${encodeURIComponent(ref)}` : '#/track'
+const openFirstNetwork = () => {
+  if (filteredNetworks.value.length) openNetwork(filteredNetworks.value[0])
 }
 
 const priceSummary = computed(() => {
@@ -140,9 +164,9 @@ const priceSummary = computed(() => {
     <!-- Header / navigation -->
     <SiteHeader />
 
-    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:py-8">
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-3 sm:py-8">
       <!-- Hero -->
-      <section class="relative isolate shrink-0 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark via-brand to-accent px-5 py-7 text-center text-white sm:px-8 sm:py-12 md:rounded-[2rem]">
+      <section class="relative isolate shrink-0 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark via-brand to-accent px-4 py-4 text-center text-white sm:px-8 sm:py-12 md:rounded-[2rem]">
         <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,#ffffff26,transparent_55%)]"></div>
         <div class="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent"></div>
         <div class="pointer-events-none absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-white/10 blur-2xl"></div>
@@ -152,27 +176,27 @@ const priceSummary = computed(() => {
           {{ SITE.networksServed }}
         </span>
 
-        <h1 class="font-heading mt-3 text-2xl leading-tight font-bold tracking-tight text-balance sm:text-4xl lg:text-5xl">
+        <h1 class="font-heading mt-2 text-xl leading-tight font-bold tracking-tight text-balance sm:mt-3 sm:text-4xl lg:text-5xl">
           {{ SITE.heroTitle }}
         </h1>
         <p class="mx-auto mt-2 hidden max-w-lg text-sm leading-relaxed text-white/85 sm:block sm:mt-3 sm:text-base">
           {{ SITE.heroSub }}
         </p>
 
-        <form class="mx-auto mt-4 flex w-full max-w-md items-center gap-2 sm:mt-6 sm:gap-3" @submit.prevent="selectNetwork(selectedNetwork)">
+        <form class="mx-auto mt-3 flex w-full max-w-md items-center gap-2 sm:mt-6 sm:gap-3" @submit.prevent="openFirstNetwork">
           <div class="relative flex-1">
             <svg class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-white/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
             <input
               v-model="searchQuery"
               type="search"
-              placeholder="Search bundles, e.g. 1GB…"
-              class="w-full rounded-2xl border border-white/15 bg-black/15 py-3 pr-4 pl-10 text-sm font-medium text-white placeholder:text-white/55 focus:border-white/35 focus:outline-none"
+              placeholder="Search networks, e.g. MTN…"
+              class="w-full rounded-2xl border border-white/15 bg-black/15 py-2.5 pr-4 pl-10 text-sm font-medium text-white placeholder:text-white/55 focus:border-white/35 focus:outline-none sm:py-3"
             />
           </div>
-          <button type="submit" class="clay-btn-light shrink-0 rounded-2xl bg-surface px-5 py-3 text-sm font-bold text-brand sm:px-7">Search</button>
+          <button type="submit" class="clay-btn-light shrink-0 rounded-2xl bg-surface px-5 py-2.5 text-sm font-bold text-brand sm:px-7 sm:py-3">Search</button>
         </form>
 
-        <div class="mx-auto mt-5 flex max-w-md items-center justify-center gap-4 text-center sm:mt-6">
+        <div class="mx-auto mt-3 flex max-w-md items-center justify-center gap-4 text-center sm:mt-6">
           <div>
             <p class="font-heading text-sm font-bold text-white sm:text-lg">{{ networks.length }}</p>
             <p class="text-[10px] font-bold tracking-wider text-white/70 uppercase">Networks</p>
@@ -332,62 +356,69 @@ const priceSummary = computed(() => {
       </section>
 
       <template v-else>
-        <!-- Network picker -->
-        <section class="mt-6 sm:mt-10">
-          <div class="mb-2.5 flex items-end justify-between gap-4 sm:mb-4">
+        <!-- Network picker — full brand cards, same style as the storefront. -->
+        <section class="mt-4 sm:mt-10">
+          <div class="mb-2 flex items-end justify-between gap-4 sm:mb-4">
             <h2 class="font-heading text-base font-bold tracking-tight text-brand-dark sm:text-xl lg:text-2xl">Choose your network</h2>
-            <p class="hidden text-xs font-medium text-muted sm:block">{{ networks.length }} networks · tap to load bundles</p>
+            <p class="hidden text-xs font-medium text-muted sm:block">{{ networks.length }} networks · tap to open bundles</p>
           </div>
-          <div class="hide-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          <div v-if="filteredNetworks.length" class="space-y-2.5 sm:space-y-4">
             <button
-              v-for="n in networks"
+              v-for="n in filteredNetworks"
               :key="n.id"
               type="button"
-              class="clay-sm flex shrink-0 items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-bold transition-all duration-200"
-              :class="selectedNetwork?.id === n.id
-                ? 'border-transparent bg-gradient-to-r from-brand to-brand-dark text-white'
-                : 'border-brand/10 bg-surface text-brand-dark hover:border-brand/25'"
-              @click="selectNetwork(n)"
+              class="group relative isolate flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left shadow-[0_12px_28px_-16px_rgba(11,46,32,0.45)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-16px_rgba(11,46,32,0.5)] active:translate-y-0 sm:gap-5 sm:rounded-[1.75rem] sm:px-5 sm:py-5"
+              :class="cardFor(n).bg"
+              @click="openNetwork(n)"
             >
-              <span class="h-2 w-2 rounded-full" :class="selectedNetwork?.id === n.id ? 'bg-accent' : NETWORK_DOT[n.code] || 'bg-brand/40'"></span>
-              {{ n.code }}
-              <span class="hidden font-medium opacity-70 sm:inline">{{ n.name }}</span>
+              <span
+                class="pointer-events-none absolute -top-1/2 -right-10 -z-10 h-[200%] w-1/2 rotate-[22deg] bg-white/15"
+                aria-hidden="true"
+              ></span>
+              <span
+                class="pointer-events-none absolute -bottom-1/2 right-16 -z-10 h-[200%] w-1/4 rotate-[22deg] bg-white/10"
+                aria-hidden="true"
+              ></span>
+
+              <span
+                class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl p-1 sm:h-[4.5rem] sm:w-[4.5rem] sm:rounded-2xl sm:p-1.5"
+                :class="cardFor(n).tile"
+              >
+                <NetworkLogo fill :code="n.code" :size="62" :tone="cardFor(n).tone" />
+              </span>
+
+              <span class="h-8 w-px shrink-0 sm:h-11" :class="cardFor(n).divider" aria-hidden="true"></span>
+
+              <span class="min-w-0 flex-1">
+                <span
+                  class="font-heading block truncate text-base leading-tight font-bold tracking-tight sm:text-xl"
+                  :class="cardFor(n).title"
+                >
+                  {{ cardFor(n).label }}
+                </span>
+                <span class="mt-0.5 block text-[11px] font-medium sm:mt-1 sm:text-[13px]" :class="cardFor(n).sub">
+                  Data • Bundles
+                </span>
+              </span>
+
+              <svg
+                class="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 sm:h-6 sm:w-6"
+                :class="cardFor(n).chevron"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 18l6-6-6-6" />
+              </svg>
             </button>
           </div>
-        </section>
-
-        <!-- Packages -->
-        <section class="mt-5 sm:mt-8">
-          <div class="mb-2.5 flex shrink-0 items-end justify-between gap-4 sm:mb-5">
-            <h2 class="font-heading text-base font-bold tracking-tight text-brand-dark sm:text-xl lg:text-2xl">
-              {{ selectedNetwork?.code }} bundles
-            </h2>
-            <p v-if="!packagesLoading" class="text-xs font-medium text-muted sm:text-sm">
-              {{ filteredPackages.length }} {{ filteredPackages.length === 1 ? 'bundle' : 'bundles' }}
-            </p>
-          </div>
-
-          <div v-if="packagesLoading" class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
-            <div v-for="i in 3" :key="i" class="clay h-72 animate-pulse rounded-3xl border border-brand/10 bg-surface"></div>
-          </div>
-
-          <div v-else-if="packagesError" class="clay flex items-center justify-center gap-3 rounded-3xl border border-brand/10 bg-surface py-10 text-center">
-            <p class="text-sm font-semibold text-red-600">{{ packagesError }}</p>
-            <button type="button" class="rounded-xl bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600 transition hover:bg-red-100" @click="loadPackages(selectedNetwork.id, true)">Retry</button>
-          </div>
-
-          <!-- Swipe carousel on phones, grid from small tablets up. -->
-          <PackageCarousel
-            v-else-if="filteredPackages.length"
-            :packages="filteredPackages"
-            :network="selectedNetwork"
-            @buy="handleBuy"
-          />
-
-          <div v-else class="clay flex flex-col items-center justify-center rounded-3xl border border-brand/10 bg-surface py-10 text-center">
-            <p class="font-heading text-base font-bold text-brand-dark/70">No bundles for {{ selectedNetwork?.code }}</p>
-            <p class="mt-1 text-sm text-muted">Try another network.</p>
-          </div>
+          <p v-else class="rounded-2xl border border-brand/10 bg-surface px-4 py-6 text-center text-sm text-muted">
+            No network matches "{{ searchQuery }}".
+          </p>
         </section>
 
         <!-- How it works -->
@@ -459,7 +490,5 @@ const priceSummary = computed(() => {
       </div>
     </footer>
 
-    <!-- Purchase modal -->
-    <CheckoutModal v-if="checkout" :network="checkout.network" :pkg="checkout.pkg" @close="closeCheckout" @track="goTrack" />
   </div>
 </template>

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import HomeView from './views/HomeView.vue'
+import NetworkView from './views/NetworkView.vue'
 import TrackOrderView from './views/TrackOrderView.vue'
 import DocsView from './views/DocsView.vue'
 import AdminLogin from './views/AdminLogin.vue'
@@ -142,6 +143,9 @@ onUnmounted(() => {
 
 const isHome = computed(() => hash.value === '#/' || hash.value === '#/home')
 const isTrack = computed(() => hash.value.startsWith('#/track'))
+const networkMatch = computed(() => hash.value.match(/^#\/n\/([^/?#]+)/))
+const isNetwork = computed(() => !!networkMatch.value)
+const networkCode = computed(() => networkMatch.value?.[1] || '')
 const isDocs = computed(() => hash.value.startsWith('#/docs'))
 const isAdminHub = computed(() => hash.value.startsWith('#/admin'))
 const isFeeShareHub = computed(() => hash.value === '#/feeshare')
@@ -181,6 +185,7 @@ const isTenantDashboard = computed(
 const knownHash = computed(
   () =>
     isHome.value ||
+    isNetwork.value ||
     isTrack.value ||
     isDocs.value ||
     isAdminHub.value ||
@@ -222,6 +227,7 @@ const onStoreAuthenticated = () => {
   <template v-else>
     <ClosedView v-if="closureBlocked" />
     <HomeView v-else-if="isHome || !knownHash" />
+    <NetworkView v-else-if="isNetwork" :network-code="networkCode" />
     <TrackOrderView v-else-if="isTrack" />
     <DocsView v-else-if="isDocs" />
     <StorefrontNetworkView

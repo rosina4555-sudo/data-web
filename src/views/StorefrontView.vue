@@ -148,7 +148,7 @@ const share = async () => {
     <!-- Store-branded header, shared with the tracking page. -->
     <StoreHeader :slug="slug" :name="store?.name || ''" :whatsapp="store?.whatsapp || ''" />
 
-    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:py-8">
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-3 sm:py-8">
       <div v-if="loading" class="flex items-center justify-center py-24">
         <div class="h-8 w-8 animate-spin rounded-full border-4 border-brand/15 border-t-brand"></div>
       </div>
@@ -167,7 +167,7 @@ const share = async () => {
       <template v-else-if="store">
         <!-- Shop hero. It stays a shop, not a DataPadi page: the store's name
              leads, with the platform reduced to a small trust mark. -->
-        <section class="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark via-brand to-accent px-5 py-7 text-white sm:px-8 sm:py-10 md:rounded-[2rem]">
+        <section class="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark via-brand to-accent px-4 py-4 text-white sm:px-8 sm:py-10 md:rounded-[2rem]">
           <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,#ffffff26,transparent_55%)]"></div>
           <div class="pointer-events-none absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-white/10 blur-2xl"></div>
 
@@ -182,13 +182,13 @@ const share = async () => {
                 :href="whatsappLink"
                 target="_blank"
                 rel="noopener"
-                class="clay-sm rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-white/25"
+                class="clay-sm rounded-xl bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-white/25 sm:px-3 sm:py-1.5 sm:text-xs"
               >
                 Chat on WhatsApp
               </a>
               <button
                 type="button"
-                class="clay-sm rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-white/25"
+                class="clay-sm rounded-xl bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-white/25 sm:px-3 sm:py-1.5 sm:text-xs"
                 @click="share"
               >
                 Share shop
@@ -196,39 +196,39 @@ const share = async () => {
             </div>
           </div>
 
-          <h1 class="font-heading mt-4 text-2xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">
+          <h1 class="font-heading mt-3 text-xl leading-tight font-bold tracking-tight text-balance sm:mt-4 sm:text-4xl">
             {{ store.name }}
           </h1>
-          <p v-if="store.tagline" class="mt-1.5 max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
+          <p v-if="store.tagline" class="mt-1 max-w-xl text-xs leading-snug text-white/85 sm:mt-1.5 sm:text-base sm:leading-relaxed">
             {{ store.tagline }}
           </p>
-          <p v-if="store.description" class="mt-3 max-w-xl text-xs leading-relaxed whitespace-pre-line text-white/70 sm:text-sm">
+          <p v-if="store.description" class="mt-2 line-clamp-2 max-w-xl text-[11px] leading-snug whitespace-pre-line text-white/70 sm:mt-3 sm:line-clamp-none sm:text-sm sm:leading-relaxed">
             {{ store.description }}
           </p>
 
-          <dl class="mt-6 grid max-w-md grid-cols-3 gap-2 text-center sm:gap-3">
-            <div class="rounded-2xl bg-black/15 px-2 py-2.5">
+          <dl class="mt-3 grid max-w-md grid-cols-3 gap-1.5 text-center sm:mt-6 sm:gap-3">
+            <div class="rounded-2xl bg-black/15 px-2 py-1.5 sm:py-2.5">
               <dt class="text-[9px] font-bold tracking-wider text-white/60 uppercase">Bundles</dt>
-              <dd class="font-heading text-lg font-bold">{{ bundleCount }}</dd>
+              <dd class="font-heading text-sm font-bold sm:text-lg">{{ bundleCount }}</dd>
             </div>
-            <div class="rounded-2xl bg-black/15 px-2 py-2.5">
+            <div class="rounded-2xl bg-black/15 px-2 py-1.5 sm:py-2.5">
               <dt class="text-[9px] font-bold tracking-wider text-white/60 uppercase">From</dt>
-              <dd class="font-heading text-lg font-bold">{{ fromPrice }}</dd>
+              <dd class="font-heading text-sm font-bold sm:text-lg">{{ fromPrice }}</dd>
             </div>
-            <div class="rounded-2xl bg-black/15 px-2 py-2.5">
+            <div class="rounded-2xl bg-black/15 px-2 py-1.5 sm:py-2.5">
               <dt class="text-[9px] font-bold tracking-wider text-white/60 uppercase">Delivery</dt>
-              <dd class="font-heading text-lg font-bold">Instant</dd>
+              <dd class="font-heading text-sm font-bold sm:text-lg">Instant</dd>
             </div>
           </dl>
         </section>
 
         <!-- Network list — full-width brand cards, tap to open the listing. -->
-        <section v-if="networks.length" class="mt-7 space-y-4">
+        <section v-if="networks.length" class="mt-4 space-y-2.5 sm:mt-7 sm:space-y-4">
           <button
             v-for="network in networks"
             :key="network.code"
             type="button"
-            class="group relative isolate flex w-full items-center gap-3.5 overflow-hidden rounded-[1.75rem] px-4 py-4 text-left shadow-[0_12px_28px_-16px_rgba(11,46,32,0.45)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-16px_rgba(11,46,32,0.5)] active:translate-y-0 sm:gap-5 sm:px-5 sm:py-5"
+            class="group relative isolate flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left shadow-[0_12px_28px_-16px_rgba(11,46,32,0.45)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-16px_rgba(11,46,32,0.5)] active:translate-y-0 sm:gap-5 sm:rounded-[1.75rem] sm:px-5 sm:py-5"
             :class="cardFor(network).bg"
             @click="openNetwork(network)"
           >
@@ -243,28 +243,28 @@ const share = async () => {
             ></span>
 
             <span
-              class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl p-1 sm:h-[4.5rem] sm:w-[4.5rem]"
+              class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl p-1 sm:h-[4.5rem] sm:w-[4.5rem] sm:rounded-2xl sm:p-1.5"
               :class="cardFor(network).tile"
             >
-              <NetworkLogo :code="network.code" :size="62" :tone="cardFor(network).tone" />
+              <NetworkLogo fill :code="network.code" :size="62" :tone="cardFor(network).tone" />
             </span>
 
-            <span class="h-11 w-px shrink-0" :class="cardFor(network).divider" aria-hidden="true"></span>
+            <span class="h-8 w-px shrink-0 sm:h-11" :class="cardFor(network).divider" aria-hidden="true"></span>
 
             <span class="min-w-0 flex-1">
               <span
-                class="font-heading block truncate text-lg leading-tight font-bold tracking-tight sm:text-xl"
+                class="font-heading block truncate text-base leading-tight font-bold tracking-tight sm:text-xl"
                 :class="cardFor(network).title"
               >
                 {{ cardFor(network).label }}
               </span>
-              <span class="mt-1 block text-xs font-medium sm:text-[13px]" :class="cardFor(network).sub">
-                Data • Airtime • Bundles
+              <span class="mt-0.5 block text-[11px] font-medium sm:mt-1 sm:text-[13px]" :class="cardFor(network).sub">
+                Data • Bundles
               </span>
             </span>
 
             <svg
-              class="h-6 w-6 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+              class="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 sm:h-6 sm:w-6"
               :class="cardFor(network).chevron"
               viewBox="0 0 24 24"
               fill="none"

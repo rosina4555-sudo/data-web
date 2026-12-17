@@ -211,6 +211,20 @@ const attemptsRev = computed(() =>
                   <p class="mt-0.5 font-semibold text-brand-dark">{{ order.provider || '—' }}</p>
                 </div>
                 <div>
+                  <p class="font-bold tracking-widest text-muted uppercase">Source</p>
+                  <div class="mt-0.5">
+                    <span
+                      v-if="order.store"
+                      class="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"
+                    >Store</span>
+                    <span v-else class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">Main platform</span>
+                    <p v-if="order.store" class="mt-1 font-semibold text-brand-dark">
+                      {{ order.store.name }}
+                      <span class="font-mono text-[10px] text-muted">({{ order.store.slug }})</span>
+                    </p>
+                  </div>
+                </div>
+                <div>
                   <p class="font-bold tracking-widest text-muted uppercase">Created</p>
                   <p class="mt-0.5 font-medium text-brand-dark">{{ formatDateTime(order.created_at) }}</p>
                 </div>

@@ -13,7 +13,7 @@ const loadError = ref('')
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })
 
 const providers = ref([])
-const filters = ref({ status: '', phone: '', ref: '', provider_id: '', from: '', to: '' })
+const filters = ref({ status: '', phone: '', ref: '', provider_id: '', source: '', from: '', to: '' })
 const activeDetail = ref(null)
 
 const STATUSES = ['PENDING_PAYMENT', 'PAID', 'SUBMITTED', 'SUCCESS', 'FAILED', 'SUPERVISED', 'REFUNDED', 'EXPIRED']
@@ -43,7 +43,7 @@ const applyFilters = () => {
 }
 
 const resetFilters = () => {
-  filters.value = { status: '', phone: '', ref: '', provider_id: '', from: '', to: '' }
+  filters.value = { status: '', phone: '', ref: '', provider_id: '', source: '', from: '', to: '' }
   applyFilters()
 }
 
@@ -109,6 +109,15 @@ onMounted(() => {
           <option v-for="p in providers" :key="p.id" :value="p.id">{{ p.name }}</option>
         </select>
       </label>
+      <label class="min-w-[7rem] flex-1">
+        <span class="mb-1 block text-[10px] font-bold tracking-widest text-muted uppercase">Source</span>
+        <select v-model="filters.source" class="clay-well w-full rounded-xl bg-bg px-3 py-2 text-xs font-semibold text-brand-dark outline-none">
+          <option value="">All</option>
+          <option value="platform">Main platform</option>
+          <option value="store">Store</option>
+          <option value="partner">Partner/API</option>
+        </select>
+      </label>
       <label class="w-[7.5rem]">
         <span class="mb-1 block text-[10px] font-bold tracking-widest text-muted uppercase">From</span>
         <input v-model="filters.from" type="date" class="clay-well w-full rounded-xl bg-bg px-3 py-2 text-xs font-medium text-brand-dark outline-none" />
@@ -147,6 +156,7 @@ onMounted(() => {
               <th class="px-4 py-3">Bundle</th>
               <th class="px-4 py-3">Network</th>
               <th class="px-4 py-3">Phone</th>
+              <th class="px-4 py-3">Source</th>
               <th class="px-4 py-3">Provider</th>
               <th class="px-4 py-3 text-right">Amount</th>
               <th class="px-4 py-3">Status</th>
@@ -161,6 +171,13 @@ onMounted(() => {
               <td class="px-4 py-3 font-semibold text-brand-dark">{{ o.package }}</td>
               <td class="px-4 py-3"><span class="rounded bg-brand-soft px-1.5 py-0.5 font-extrabold text-brand">{{ o.network || '—' }}</span></td>
               <td class="px-4 py-3 font-medium text-brand-dark/70">{{ o.phone }}</td>
+              <td class="px-4 py-3">
+                <div v-if="o.store" class="min-w-0">
+                  <span class="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Store</span>
+                  <p class="mt-0.5 truncate text-[11px] font-semibold text-brand-dark/80">{{ o.store.name }}</p>
+                </div>
+                <span v-else class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">Main</span>
+              </td>
               <td class="px-4 py-3 text-muted">{{ o.provider || '—' }}</td>
               <td class="px-4 py-3 text-right font-heading font-black text-brand">{{ currency(o.amount) }}</td>
               <td class="px-4 py-3"><StatusPill :status="o.status" small /></td>
@@ -178,6 +195,11 @@ onMounted(() => {
               <div class="flex items-center gap-2">
                 <p class="font-mono text-[11px] font-bold text-brand">{{ o.reference }}</p>
                 <span class="rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-extrabold text-brand">{{ o.network || '—' }}</span>
+                <span
+                  v-if="o.store"
+                  class="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700"
+                >{{ o.store.name }}</span>
+                <span v-else class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">Main</span>
               </div>
               <p class="mt-1 truncate font-heading text-sm font-bold text-brand-dark">{{ o.package }}</p>
               <p class="mt-0.5 text-xs text-muted">{{ o.phone }} · {{ o.provider || '—' }}</p>

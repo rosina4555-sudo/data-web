@@ -19,6 +19,7 @@ const SECTIONS = [
 const storeFilters = ref({ q: '', status: '' })
 const stores = ref([])
 const storeMeta = ref({ current_page: 1, last_page: 1, total: 0 })
+const storeTotals = ref({ stores_count: 0, balance_minor: 0, lifetime_credit_minor: 0, lifetime_debit_minor: 0 })
 const storesLoading = ref(true)
 const storesError = ref('')
 const detailId = ref(null)
@@ -41,6 +42,7 @@ const loadStores = async () => {
     const res = await adminApi.getStores(params)
     stores.value = res.data || []
     storeMeta.value = res.meta || storeMeta.value
+    storeTotals.value = res.totals || storeTotals.value
   } catch (err) {
     storesError.value = err?.message || 'Could not load stores.'
     noteFailure(err)
@@ -326,6 +328,24 @@ onDeactivated(() => {
           <option value="suspended">Suspended</option>
         </select>
         <button type="button" class="rounded-xl bg-brand-soft px-3.5 py-2 text-xs font-bold text-brand" @click="loadStores">↻</button>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="clay rounded-2xl bg-surface px-4 py-4">
+          <p class="text-[10px] font-bold tracking-widest text-muted uppercase">Total store balance</p>
+          <p class="mt-1 font-heading text-2xl font-black text-brand">{{ currency(storeTotals.balance_minor / 100) }}</p>
+          <p class="mt-1 text-[11px] text-muted">Money currently held across matching stores.</p>
+        </div>
+        <div class="clay rounded-2xl bg-surface px-4 py-4">
+          <p class="text-[10px] font-bold tracking-widest text-muted uppercase">Total credited</p>
+          <p class="mt-1 font-heading text-xl font-black text-emerald-700">{{ currency(storeTotals.lifetime_credit_minor / 100) }}</p>
+          <p class="mt-1 text-[11px] text-muted">Lifetime credits into store wallets.</p>
+        </div>
+        <div class="clay rounded-2xl bg-surface px-4 py-4">
+          <p class="text-[10px] font-bold tracking-widest text-muted uppercase">Stores / Debits</p>
+          <p class="mt-1 font-heading text-xl font-black text-brand-dark">{{ storeTotals.stores_count }}</p>
+          <p class="mt-1 text-[11px] text-muted">Debits: {{ currency(storeTotals.lifetime_debit_minor / 100) }}</p>
+        </div>
       </div>
 
       <div v-if="storesLoading" class="flex items-center justify-center py-20">

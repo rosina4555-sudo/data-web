@@ -1,7 +1,10 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted } from 'vue'
 import { logout } from '../services/auth'
-import { getAdmin } from '../services/api'
+import { adminApi, getAdmin } from '../services/api'
+import { toast } from '../services/toast'
+import { pushSupported, pushStatus, subscribeAdminPush, unsubscribeAdminPush } from '../services/push'
+import { notify, getSeenIds, markSeenIds } from '../services/notifications'
 import Logo from '../components/Logo.vue'
 import OverviewPanel from '../components/admin/OverviewPanel.vue'
 import OrdersPanel from '../components/admin/OrdersPanel.vue'
@@ -28,6 +31,67 @@ const tabs = [
 ]
 const activeTab = ref('overview')
 const adminInfo = ref(getAdmin())
+const notifyOn = ref(false)
+const notifyBusy = ref(false)
+let payoutTimer = null
+let payoutPrimed = false
+
+const refreshNotify = async () => {
+  try { notifyOn.value = (await pushStatus()).subscribed } catch { notifyOn.value = false }
+}
+
+const turnOnNotifications = async () => {
+  if (notifyBusy.value) return
+  notifyBusy.value = true
+  try {
+    await subscribeAdminPush()
+    notifyOn.value = true
+    toast('Browser notifications enabled.', 'success')
+  } catch (e) {
+    toast(e.message || 'Notification permission was not granted.', 'error')
+  } finally {
+    notifyBusy.value = false
+  }
+}
+
+const pollPayouts = async () => {
+  try {
+    const res = await adminApi.getStoreWithdrawals({ status: 'requested', per_page: 20 })
+    const rows = res?.data || []
+    const ids = rows.map((r) => Number(r.id)).filter(Boolean)
+    if (!payoutPrimed) {
+      markSeenIds('admin_payout_requests', ids)
+      payoutPrimed = true
+      return
+    }
+    const seen = getSeenIds('admin_payout_requests')
+    const fresh = rows.filter((r) => !seen.has(Number(r.id)))
+    if (fresh.length) {
+      const first = fresh[0]
+      const name = first?.store?.name || 'A store'
+      const amount = Number(first?.amount_minor || 0) / 100
+      notify('Payout request received', {
+        body: `${name} requested GHS ${amount.toFixed(2)}.`,
+        href: '#/admin',
+        tag: `payout-${first.id}`,
+      })
+      toast(`${name} requested a payout of GHS ${amount.toFixed(2)}.`, 'success')
+      markSeenIds('admin_payout_requests', ids)
+    }
+  } catch {
+    // silent poll
+  }
+}
+
+onMounted(() => {
+  refreshNotify()
+  pollPayouts()
+  payoutTimer = setInterval(pollPayouts, 45000)
+})
+
+onBeforeUnmount(() => {
+  if (payoutTimer) clearInterval(payoutTimer)
+})
 
 const panels = {
   overview: OverviewPanel,
@@ -54,6 +118,16 @@ const ActivePanel = computed(() => panels[activeTab.value])
           <span v-if="adminInfo?.email" class="hidden truncate text-xs font-medium text-muted sm:inline">{{ adminInfo.email }}</span>
         </div>
         <div class="flex shrink-0 items-center gap-2">
+          <button
+            v-if="pushSupported() && !notifyOn"
+            type="button"
+            class="rounded-lg border border-brand/15 px-2.5 py-1.5 text-[11px] font-bold text-brand transition hover:bg-brand-soft disabled:opacity-60"
+            :disabled="notifyBusy"
+            @click="turnOnNotifications"
+          >
+            {{ notifyBusy ? 'Enabling…' : 'Enable alerts' }}
+          </button>
+          <span v-else-if="notifyOn" class="hidden text-[10px] font-bold tracking-widest text-emerald-700 uppercase sm:inline">Alerts on</span>
           <span class="hidden text-[10px] font-bold tracking-widest text-muted uppercase sm:inline">Console</span>
           <button
             type="button"

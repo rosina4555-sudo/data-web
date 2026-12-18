@@ -5,9 +5,11 @@
  * Its own shell, its own token and its own tabs — a seller is not staff and is
  * never shown a partner or admin screen. The public shop is one link away.
  */
-import { ref, computed } from 'vue'
-import { storeLogout, getStore } from '../services/storeApi'
+import { ref, computed, onBeforeUnmount, onMounted } from 'vue'
+import { storeApi, storeLogout, getStore } from '../services/storeApi'
 import { toast } from '../services/toast'
+import { pushSupported, pushStatus, subscribeStorePush, unsubscribeStorePush } from '../services/push'
+import { notify, getSeenIds, markSeenIds } from '../services/notifications'
 import Logo from '../components/Logo.vue'
 import OverviewPanel from '../components/store/OverviewPanel.vue'
 import PricingPanel from '../components/store/PricingPanel.vue'
@@ -27,6 +29,66 @@ const tabs = [
 
 const activeTab = ref('overview')
 const store = ref(getStore())
+const notifyOn = ref(false)
+const notifyBusy = ref(false)
+let orderTimer = null
+let ordersPrimed = false
+
+const refreshNotify = async () => {
+  try { notifyOn.value = (await pushStatus()).subscribed } catch { notifyOn.value = false }
+}
+
+const turnOnNotifications = async () => {
+  if (notifyBusy.value) return
+  notifyBusy.value = true
+  try {
+    await subscribeStorePush()
+    notifyOn.value = true
+    toast('Order alerts enabled.', 'success')
+  } catch (e) {
+    toast(e.message || 'Notification permission was not granted.', 'error')
+  } finally {
+    notifyBusy.value = false
+  }
+}
+
+const pollDeliveredOrders = async () => {
+  try {
+    const res = await storeApi.orders({ status: 'SUCCESS', per_page: 20 })
+    const rows = res?.data || []
+    const ids = rows.map((r) => Number(r.id)).filter(Boolean)
+    if (!ordersPrimed) {
+      markSeenIds('store_delivered_orders', ids)
+      ordersPrimed = true
+      return
+    }
+    const seen = getSeenIds('store_delivered_orders')
+    const fresh = rows.filter((r) => !seen.has(Number(r.id)))
+    if (fresh.length) {
+      const first = fresh[0]
+      const pkg = first?.package?.name || 'order'
+      notify('Order delivered', {
+        body: `${pkg} was delivered successfully.`,
+        href: '#/stores',
+        tag: `order-${first.id}`,
+      })
+      toast(`Order delivered: ${pkg}.`, 'success')
+      markSeenIds('store_delivered_orders', ids)
+    }
+  } catch {
+    // silent poll
+  }
+}
+
+onMounted(() => {
+  refreshNotify()
+  pollDeliveredOrders()
+  orderTimer = setInterval(pollDeliveredOrders, 45000)
+})
+
+onBeforeUnmount(() => {
+  if (orderTimer) clearInterval(orderTimer)
+})
 
 const panels = {
   overview: OverviewPanel,
@@ -61,6 +123,16 @@ const copyShopLink = async () => {
           <span v-if="store?.name" class="hidden truncate text-xs font-medium text-muted sm:inline">{{ store.name }}</span>
         </div>
         <div class="flex shrink-0 items-center gap-2">
+          <button
+            v-if="pushSupported() && !notifyOn"
+            type="button"
+            class="rounded-lg border border-brand/15 px-2.5 py-1.5 text-[11px] font-bold text-brand transition hover:bg-brand-soft disabled:opacity-60"
+            :disabled="notifyBusy"
+            @click="turnOnNotifications"
+          >
+            {{ notifyBusy ? 'Enabling…' : 'Enable alerts' }}
+          </button>
+          <span v-else-if="notifyOn" class="hidden text-[10px] font-bold tracking-widest text-emerald-700 uppercase sm:inline">Alerts on</span>
           <a
             :href="publicHref"
             target="_blank"

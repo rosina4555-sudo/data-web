@@ -84,10 +84,13 @@ const checkedLabel = computed(() => (lastChecked.value ? formatDateTime(lastChec
 
       <span class="min-w-0 flex-1">
         <span class="block text-[9px] leading-none font-bold tracking-[0.18em] text-accent uppercase sm:text-[10px]">Estimated delivery</span>
-        <span class="font-heading mt-1 block truncate text-sm leading-tight font-bold text-white sm:text-base">{{ statusLabel }}</span>
+        <span class="font-heading mt-1 block truncate text-sm leading-tight font-bold text-white sm:text-base">
+          {{ statusLabel }}
+        </span>
       </span>
 
-      <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase sm:text-[10px]">
+      <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-accent/40 bg-accent/15 px-2 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase sm:text-[10px]">
+        <span class="text-[11px] leading-none" aria-hidden="true">🔥</span>
         <span class="h-1.5 w-1.5 rounded-full bg-emerald-300"></span>
         Live
       </span>

@@ -45,7 +45,7 @@ export const setSiteClosed = (value) => {
  *   #/admin — staff sign-in and operator console
  *   #/track — order tracking for orders already placed
  */
-export const CLOSED_ALLOWED_PATHS = ['#/admin', '#/feeshare', '#/track']
+export const CLOSED_ALLOWED_PATHS = ['#/admin', '#/track']
 
 export const isRouteAllowedWhileClosed = (hash = '') => {
   const path = String(hash || '').split('?')[0]

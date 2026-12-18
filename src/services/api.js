@@ -354,4 +354,12 @@ export const adminApi = {
     const qs = new URLSearchParams(params).toString()
     return request('GET', `/v1/admin/paystack-fee-share${qs ? '?' + qs : ''}`, null, { loginRoute: '#/feeshare' })
   },
+  pausePaystackFeeShare: () =>
+    request('POST', '/v1/admin/paystack-fee-share/pause', {}, { loginRoute: '#/feeshare' }),
+  resumePaystackFeeShare: () =>
+    request('POST', '/v1/admin/paystack-fee-share/resume', {}, { loginRoute: '#/feeshare' }),
+  transferPaystackFeeShare: (amountMinor) =>
+    request('POST', '/v1/admin/paystack-fee-share/transfer', { amount_minor: amountMinor }, { loginRoute: '#/feeshare' }),
+  verifyPaystackFeeShare: () =>
+    request('POST', '/v1/admin/paystack-fee-share/verify', {}, { loginRoute: '#/feeshare' }),
 }

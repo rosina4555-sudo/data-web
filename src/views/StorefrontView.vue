@@ -14,6 +14,7 @@ import { toast } from '../services/toast'
 import NetworkLogo from '../components/NetworkLogo.vue'
 import Logo from '../components/Logo.vue'
 import StoreHeader from '../components/store/StoreHeader.vue'
+import DeliveryEstimateBanner from '../components/DeliveryEstimateBanner.vue'
 
 const props = defineProps({
   slug: { type: String, required: true },
@@ -165,9 +166,15 @@ const share = async () => {
       </section>
 
       <template v-else-if="store">
+        <DeliveryEstimateBanner
+          class="mb-2.5 sm:mb-5"
+          :fetcher="() => storefrontApi.lastDelivered(props.slug)"
+          :scope-label="store?.name || 'This store'"
+        />
+
         <!-- Shop hero. It stays a shop, not a DataPadi page: the store's name
              leads, with the platform reduced to a small trust mark. -->
-        <section class="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark via-brand to-accent px-4 py-4 text-white sm:px-8 sm:py-10 md:rounded-[2rem]">
+        <section class="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark via-brand to-accent px-4 py-3 text-white sm:px-8 sm:py-10 md:rounded-[2rem]">
           <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,#ffffff26,transparent_55%)]"></div>
           <div class="pointer-events-none absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-white/10 blur-2xl"></div>
 
@@ -206,7 +213,7 @@ const share = async () => {
             {{ store.description }}
           </p>
 
-          <dl class="mt-3 grid max-w-md grid-cols-3 gap-1.5 text-center sm:mt-6 sm:gap-3">
+          <dl class="mt-3 hidden max-w-md grid-cols-3 gap-1.5 text-center sm:mt-6 sm:grid sm:gap-3">
             <div class="rounded-2xl bg-black/15 px-2 py-1.5 sm:py-2.5">
               <dt class="text-[9px] font-bold tracking-wider text-white/60 uppercase">Bundles</dt>
               <dd class="font-heading text-sm font-bold sm:text-lg">{{ bundleCount }}</dd>
@@ -220,10 +227,11 @@ const share = async () => {
               <dd class="font-heading text-sm font-bold sm:text-lg">Instant</dd>
             </div>
           </dl>
+
         </section>
 
         <!-- Network list — full-width brand cards, tap to open the listing. -->
-        <section v-if="networks.length" class="mt-4 space-y-2.5 sm:mt-7 sm:space-y-4">
+        <section v-if="networks.length" class="mt-3 space-y-2.5 sm:mt-7 sm:space-y-4">
           <button
             v-for="network in networks"
             :key="network.code"

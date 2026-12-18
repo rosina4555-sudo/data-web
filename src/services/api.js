@@ -200,6 +200,7 @@ export async function request(method, path, body = null, options = {}) {
 /* ── Public API ─────────────────────────────────────── */
 export const api = {
   getNetworks: () => request('GET', '/v1/networks'),
+  getLastDelivered: () => request('GET', '/v1/orders/last-delivered'),
   getPackages: (networkId) => request('GET', `/v1/networks/${networkId}/packages`),
   createOrder: (packageId, phone, idempotencyKey = null) => {
     const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}

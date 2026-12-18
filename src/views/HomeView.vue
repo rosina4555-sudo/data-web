@@ -6,6 +6,7 @@ import { currency } from '../utils/format'
 import NetworkLogo from '../components/NetworkLogo.vue'
 import Logo from '../components/Logo.vue'
 import SiteHeader from '../components/SiteHeader.vue'
+import DeliveryEstimateBanner from '../components/DeliveryEstimateBanner.vue'
 
 // Brand card look for each network, same as the storefront home cards.
 const NETWORK_CARDS = {
@@ -164,9 +165,15 @@ const priceSummary = computed(() => {
     <!-- Header / navigation -->
     <SiteHeader />
 
-    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-3 sm:py-8">
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-2 sm:py-8">
+      <DeliveryEstimateBanner
+        class="mb-2.5 sm:mb-5"
+        :fetcher="api.getLastDelivered"
+        scope-label="DataPadi"
+      />
+
       <!-- Hero -->
-      <section class="relative isolate shrink-0 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark via-brand to-accent px-4 py-4 text-center text-white sm:px-8 sm:py-12 md:rounded-[2rem]">
+      <section class="relative isolate shrink-0 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark via-brand to-accent px-4 py-3 text-center text-white sm:px-8 sm:py-12 md:rounded-[2rem]">
         <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,#ffffff26,transparent_55%)]"></div>
         <div class="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent"></div>
         <div class="pointer-events-none absolute -bottom-16 -right-10 h-48 w-48 rounded-full bg-white/10 blur-2xl"></div>
@@ -196,7 +203,7 @@ const priceSummary = computed(() => {
           <button type="submit" class="clay-btn-light shrink-0 rounded-2xl bg-surface px-5 py-2.5 text-sm font-bold text-brand sm:px-7 sm:py-3">Search</button>
         </form>
 
-        <div class="mx-auto mt-3 flex max-w-md items-center justify-center gap-4 text-center sm:mt-6">
+        <div class="mx-auto mt-3 hidden max-w-md items-center justify-center gap-4 text-center sm:mt-6 sm:flex">
           <div>
             <p class="font-heading text-sm font-bold text-white sm:text-lg">{{ networks.length }}</p>
             <p class="text-[10px] font-bold tracking-wider text-white/70 uppercase">Networks</p>
@@ -212,6 +219,7 @@ const priceSummary = computed(() => {
             <p class="text-[10px] font-bold tracking-wider text-white/70 uppercase">Price range</p>
           </div>
         </div>
+
       </section>
 
       <!-- Store-system launch popup (expires 2026-12-13) -->
@@ -357,7 +365,7 @@ const priceSummary = computed(() => {
 
       <template v-else>
         <!-- Network picker — full brand cards, same style as the storefront. -->
-        <section class="mt-4 sm:mt-10">
+        <section class="mt-3 sm:mt-10">
           <div class="mb-2 flex items-end justify-between gap-4 sm:mb-4">
             <h2 class="font-heading text-base font-bold tracking-tight text-brand-dark sm:text-xl lg:text-2xl">Choose your network</h2>
             <p class="hidden text-xs font-medium text-muted sm:block">{{ networks.length }} networks · tap to open bundles</p>

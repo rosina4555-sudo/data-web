@@ -15,6 +15,7 @@ import CheckoutModal from '../components/CheckoutModal.vue'
 import NetworkLogo from '../components/NetworkLogo.vue'
 import Logo from '../components/Logo.vue'
 import StoreHeader from '../components/store/StoreHeader.vue'
+import DeliveryEstimateBanner from '../components/DeliveryEstimateBanner.vue'
 
 const props = defineProps({
   slug: { type: String, required: true },
@@ -148,6 +149,12 @@ const goTrack = (ref = '') => {
       </section>
 
       <template v-else-if="store">
+        <DeliveryEstimateBanner
+          class="mx-4 mb-2.5 max-w-md sm:mx-auto sm:mb-4 sm:max-w-2xl"
+          :fetcher="() => storefrontApi.lastDelivered(props.slug)"
+          :scope-label="store?.name || 'This store'"
+        />
+
         <!-- Network header — brand colour fills the top, content sheet overlaps it. -->
         <section class="relative">
           <div class="px-4 pt-4 pb-16 sm:px-6" :class="headerClass">
@@ -171,6 +178,7 @@ const goTrack = (ref = '') => {
                   <p class="text-xs font-medium text-white/80 sm:text-sm">Fast &amp; reliable bundles</p>
                 </div>
               </div>
+
             </div>
           </div>
 

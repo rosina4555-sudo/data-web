@@ -82,6 +82,10 @@ export const storefrontApi = {
     request('GET', `/v1/storefronts/${encodeURIComponent(slug)}/packages`, null, {
       allow401: true,
     }),
+  lastDelivered: (slug) =>
+    request('GET', `/v1/storefronts/${encodeURIComponent(slug)}/last-delivered`, null, {
+      allow401: true,
+    }),
   createOrder: (slug, packageId, phone, idempotencyKey = null) => {
     const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}
     return request(

@@ -1,5 +1,4 @@
 import { request } from './api'
-import { getToken } from './api'
 import { STORE_TOKEN_KEY } from './storeApi'
 
 const SW_URL = '/sw.js'
@@ -31,12 +30,28 @@ export async function pushStatus() {
   return { supported: true, permission: Notification.permission, subscribed: !!sub }
 }
 
-export async function subscribeAdminPush() {
-  const reg = await getRegistration()
+async function ensurePermission() {
+  if (!pushSupported()) throw new Error('Push is not supported in this browser.')
+  if (!window.isSecureContext) throw new Error('Notifications require HTTPS.')
+  if (Notification.permission === 'denied') {
+    throw new Error('Notifications are blocked. Allow them in browser/site settings, then try again.')
+  }
+  if (Notification.permission === 'granted') return 'granted'
   const perm = await Notification.requestPermission()
-  if (perm !== 'granted') throw new Error('Notification permission was not granted.')
+  if (perm !== 'granted') {
+    throw new Error(perm === 'denied'
+      ? 'Notifications are blocked. Allow them in browser/site settings, then try again.'
+      : 'Notification permission was not granted.')
+  }
+  return perm
+}
+
+export async function subscribeAdminPush() {
+  await ensurePermission()
+  const reg = await navigator.serviceWorker.register(SW_URL)
   const keyRes = await request('GET', '/v1/admin/push/public-key', null)
   const publicKey = keyRes?.data?.public_key || keyRes?.public_key
+  if (!publicKey) throw new Error('Push is not configured on the server.')
   let sub = await reg.pushManager.getSubscription()
   if (!sub) {
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) })
@@ -55,11 +70,11 @@ export async function unsubscribeAdminPush() {
 }
 
 export async function subscribeStorePush() {
-  const reg = await getRegistration()
-  const perm = await Notification.requestPermission()
-  if (perm !== 'granted') throw new Error('Notification permission was not granted.')
+  await ensurePermission()
+  const reg = await navigator.serviceWorker.register(SW_URL)
   const keyRes = await request('GET', '/v1/store/push/public-key', null, { tokenKey: STORE_TOKEN_KEY, adminKey: 'dp_store', loginRoute: '#/stores' })
   const publicKey = keyRes?.data?.public_key || keyRes?.public_key
+  if (!publicKey) throw new Error('Push is not configured on the server.')
   let sub = await reg.pushManager.getSubscription()
   if (!sub) {
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) })

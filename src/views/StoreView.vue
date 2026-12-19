@@ -122,33 +122,33 @@ const copyShopLink = async () => {
           <span class="rounded-full bg-brand/10 px-2.5 py-0.5 text-[10px] font-extrabold tracking-widest text-brand uppercase">Seller</span>
           <span v-if="store?.name" class="hidden truncate text-xs font-medium text-muted sm:inline">{{ store.name }}</span>
         </div>
-        <div class="flex shrink-0 items-center gap-2">
+        <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             v-if="pushSupported() && !notifyOn"
             type="button"
-            class="rounded-lg border border-brand/15 px-2.5 py-1.5 text-[11px] font-bold text-brand transition hover:bg-brand-soft disabled:opacity-60"
+            class="inline-flex items-center whitespace-nowrap rounded-lg border border-brand/15 px-2 py-1.5 text-[10px] font-bold text-brand transition hover:bg-brand-soft disabled:opacity-60 sm:px-2.5 sm:text-[11px]"
             :disabled="notifyBusy"
             @click="turnOnNotifications"
           >
             {{ notifyBusy ? 'Enabling…' : 'Enable alerts' }}
           </button>
-          <span v-else-if="notifyOn" class="hidden text-[10px] font-bold tracking-widest text-emerald-700 uppercase sm:inline">Alerts on</span>
+          <span v-else-if="notifyOn" class="hidden items-center whitespace-nowrap rounded-lg bg-emerald-50 px-2 py-1.5 text-[10px] font-bold tracking-widest text-emerald-700 uppercase sm:inline-flex">Alerts on</span>
           <a
             :href="publicHref"
             target="_blank"
             rel="noopener"
-            class="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-brand transition hover:bg-brand-soft sm:gap-1.5 sm:px-2.5"
+            class="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-bold text-brand transition hover:bg-brand-soft sm:gap-1.5 sm:px-2.5"
           >
             <span class="sm:hidden">Shop ↗</span>
             <span class="hidden sm:inline">View shop ↗</span>
           </a>
           <button
             type="button"
-            class="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-red-500/70 transition hover:bg-red-50 hover:text-red-600"
+            class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold text-red-500/70 transition hover:bg-red-50 hover:text-red-600"
             @click="storeLogout()"
           >
             <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            Logout
+            <span class="hidden sm:inline">Logout</span>
           </button>
         </div>
       </div>

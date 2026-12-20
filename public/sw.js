@@ -9,6 +9,8 @@ self.addEventListener('push', (event) => {
     data: { href: data.href || '#/' },
     tag: data.tag || undefined,
     renotify: !!data.tag,
+    requireInteraction: true,
+    vibrate: [200, 100, 200],
   }
   event.waitUntil(self.registration.showNotification(title, options))
 })

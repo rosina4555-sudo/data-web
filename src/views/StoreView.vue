@@ -58,8 +58,9 @@ const sendTestNotification = async () => {
   try {
     const res = await testStorePush()
     const r = res?.data?.report || res?.report
-    if (r && r.sent > 0) toast('Test notification sent.', 'success')
-    else toast(`No notification delivered (${JSON.stringify(r || {})}).`, 'error')
+    const local = res?.local?.local || 'no'
+    if (r && r.sent > 0) toast(`Push sent (${r.sent}). Local: ${local}.`, local === 'shown' ? 'success' : 'info')
+    else toast(`No push delivered (${JSON.stringify(r || {})}). Local: ${local}.`, 'error')
   } catch (e) {
     toast(e.message || 'Could not send test notification.', 'error')
   } finally {

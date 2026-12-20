@@ -92,10 +92,24 @@ export async function unsubscribeStorePush() {
   return true
 }
 
+async function showLocalTest() {
+  if (!('serviceWorker' in navigator)) return { local: 'no-sw' }
+  const reg = await navigator.serviceWorker.ready
+  if (!reg || typeof reg.showNotification !== 'function') return { local: 'no-showNotification' }
+  await reg.showNotification('DataPadi local test', {
+    body: 'If you see this, this device can show notifications.',
+    tag: 'dp-local-test-' + Date.now(),
+    renotify: true,
+  })
+  return { local: 'shown' }
+}
+
 export async function testAdminPush() {
-  return request('POST', '/v1/admin/push/test', {})
+  const res = await request('POST', '/v1/admin/push/test', {})
+  try { const local = await showLocalTest(); return { ...res, local } } catch (e) { return { ...res, local: { local: 'error', message: e.message } } }
 }
 
 export async function testStorePush() {
-  return request('POST', '/v1/store/push/test', {}, { tokenKey: STORE_TOKEN_KEY, adminKey: 'dp_store', loginRoute: '#/stores' })
+  const res = await request('POST', '/v1/store/push/test', {}, { tokenKey: STORE_TOKEN_KEY, adminKey: 'dp_store', loginRoute: '#/stores' })
+  try { const local = await showLocalTest(); return { ...res, local } } catch (e) { return { ...res, local: { local: 'error', message: e.message } } }
 }

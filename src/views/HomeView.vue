@@ -63,58 +63,17 @@ const packages = ref([]) // only for the hero bundle count and price range
 const loading = ref(true)
 const loadError = ref('')
 
-// Refund-policy popup (shown on visit, dismissible). Key is versioned so past
-// dismissals of the old inline banner never hide this one. Links to Paystack's
-// official customer-facing guide for failed payments.
-const REFUND_POLICY_URL = 'https://support.paystack.com/en/articles/2127106'
-const REFUND_NOTICE_KEY = 'dp_refund_banner_v2'
-const noticeDismissed = ref(
-  typeof localStorage !== 'undefined' && localStorage.getItem(REFUND_NOTICE_KEY) === '1',
-)
-const noticeVisible = ref(false)
+// Store creation promo popup: shown once per full page load/refresh.
+const storePromoVisible = ref(false)
+const openStorePromo = () => { storePromoVisible.value = true }
+const dismissStorePromo = () => { storePromoVisible.value = false }
 
-// Store-system launch notice: a one-off marketing popup telling shoppers about
-// the new self-serve stores. It stops on its own one month after launch
-// (2026-12-13), so nobody has to remember to come back and remove it, and a
-// dismissal is remembered per browser so it never nags the same visitor. The
-// key is versioned in case a later campaign wants this slot again.
-const STORE_NOTICE_KEY = 'dp_store_notice_v1'
-const STORE_NOTICE_ENDS_AT = new Date('2026-12-13T23:59:59Z')
-const storeNoticeDismissed =
-  typeof localStorage !== 'undefined' && localStorage.getItem(STORE_NOTICE_KEY) === '1'
-const storeNoticeAvailable = ref(!storeNoticeDismissed && Date.now() < STORE_NOTICE_ENDS_AT)
-const storeNoticeVisible = ref(false)
-
-setTimeout(() => {
-  if (storeNoticeAvailable.value) storeNoticeVisible.value = true
-  else noticeVisible.value = true
-}, 500)
-
-const dismissStoreNotice = () => {
-  storeNoticeVisible.value = false
-  storeNoticeAvailable.value = false
-  try {
-    localStorage.setItem(STORE_NOTICE_KEY, '1')
-  } catch {
-    /* private mode — just hide for this visit */
-  }
-  // Never stack two popups on arrival: the refund corner note comes in once
-  // this one is out of the way.
-  setTimeout(() => {
-    noticeVisible.value = true
-  }, 350)
-}
-
-const dismissNotice = () => {
-  noticeDismissed.value = true
-  try {
-    localStorage.setItem(REFUND_NOTICE_KEY, '1')
-  } catch {
-    /* private mode — just hide for this visit */
-  }
-}
 
 onMounted(async () => {
+  if (typeof window !== 'undefined' && !window.__dpStorePromoShownThisLoad) {
+    window.__dpStorePromoShownThisLoad = true
+    setTimeout(openStorePromo, 450)
+  }
   try {
     const res = await api.getNetworks()
     networks.value = res.data || res.networks || []
@@ -222,130 +181,79 @@ const priceSummary = computed(() => {
 
       </section>
 
-      <!-- Store-system launch popup (expires 2026-12-13) -->
+      <!-- Store creation promo popup (shows on every home-page load) -->
       <Transition name="dp-modal">
         <div
-          v-if="storeNoticeVisible"
-          class="fixed inset-0 z-[60] flex items-center justify-center bg-brand-dark/45 p-4"
+          v-if="storePromoVisible"
+          class="fixed inset-0 z-[70] flex items-end justify-center bg-brand-dark/50 p-3 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="store-notice-title"
-          @click.self="dismissStoreNotice"
+          aria-labelledby="store-promo-title"
+          @click.self="dismissStorePromo"
         >
-          <div class="dp-modal-panel relative w-full max-w-lg overflow-hidden rounded-2xl border border-brand/10 bg-surface shadow-2xl">
-            <div class="h-1 bg-gradient-to-r from-brand via-brand to-accent"></div>
+          <div class="dp-modal-panel relative w-full max-w-xl overflow-hidden rounded-[1.75rem] border border-white/20 bg-surface shadow-2xl">
+            <div class="relative overflow-hidden bg-gradient-to-br from-brand-dark via-brand to-accent px-5 py-6 text-white sm:px-7 sm:py-7">
+              <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,#ffffff30,transparent_55%)]"></div>
+              <div class="pointer-events-none absolute -bottom-14 -right-8 h-44 w-44 rounded-full bg-white/10 blur-2xl"></div>
+              <button
+                type="button"
+                aria-label="Close"
+                class="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white transition hover:bg-white/25"
+                @click="dismissStorePromo"
+              >
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              </button>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10px] font-extrabold tracking-[0.16em] uppercase">
+                <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+                New on DataPadi
+              </span>
+              <h2 id="store-promo-title" class="font-heading mt-3 max-w-md text-2xl leading-tight font-bold tracking-tight sm:text-3xl">
+                Start your own data business today.
+              </h2>
+              <p class="mt-2 max-w-md text-sm leading-relaxed text-white/85">
+                Create your own DataPadi store, set your prices, share one link, and earn profit on every order delivered.
+              </p>
+            </div>
 
-            <div class="px-6 py-6 sm:px-8 sm:py-7">
-              <div class="flex items-start justify-between gap-6">
-                <div>
-                  <p class="text-[10px] font-bold tracking-[0.18em] text-muted uppercase">Announcement</p>
-                  <h2 id="store-notice-title" class="mt-2 font-heading text-xl leading-snug font-bold tracking-tight text-brand-dark sm:text-2xl">
-                    DataPadi Stores are now open
-                  </h2>
+            <div class="px-5 py-5 sm:px-7 sm:py-6">
+              <div class="grid gap-3 sm:grid-cols-3">
+                <div class="rounded-2xl bg-brand-soft/60 p-3">
+                  <p class="text-[10px] font-bold tracking-widest text-brand uppercase">Your link</p>
+                  <p class="mt-1 text-sm font-bold text-brand-dark">Your own shop page</p>
+                  <p class="mt-0.5 text-[11px] leading-relaxed text-muted">Share one link on WhatsApp or socials.</p>
                 </div>
-                <button
-                  type="button"
-                  aria-label="Close announcement"
-                  class="-mt-1 -mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted/70 transition hover:bg-brand-soft hover:text-brand-dark"
-                  @click="dismissStoreNotice"
-                >
-                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                </button>
+                <div class="rounded-2xl bg-brand-soft/60 p-3">
+                  <p class="text-[10px] font-bold tracking-widest text-brand uppercase">Your prices</p>
+                  <p class="mt-1 text-sm font-bold text-brand-dark">You control profit</p>
+                  <p class="mt-0.5 text-[11px] leading-relaxed text-muted">Set your selling price on every bundle.</p>
+                </div>
+                <div class="rounded-2xl bg-brand-soft/60 p-3">
+                  <p class="text-[10px] font-bold tracking-widest text-brand uppercase">Your earnings</p>
+                  <p class="mt-1 text-sm font-bold text-brand-dark">Track & withdraw</p>
+                  <p class="mt-0.5 text-[11px] leading-relaxed text-muted">Orders, earnings and payouts in one dashboard.</p>
+                </div>
               </div>
 
-              <p class="mt-3 text-sm leading-relaxed text-muted">
-                Shop owners can now run their own storefront on DataPadi: a branded shop page, prices set by you, and payment and delivery handled for you.
-              </p>
-
-              <dl class="mt-5 divide-y divide-brand/10 border-y border-brand/10">
-                <div class="flex items-baseline justify-between gap-4 py-2.5">
-                  <dt class="text-sm font-semibold text-brand-dark">Your own shop page</dt>
-                  <dd class="text-right text-xs text-muted">One link to share</dd>
-                </div>
-                <div class="flex items-baseline justify-between gap-4 py-2.5">
-                  <dt class="text-sm font-semibold text-brand-dark">Your own prices</dt>
-                  <dd class="text-right text-xs text-muted">Set on every bundle</dd>
-                </div>
-                <div class="flex items-baseline justify-between gap-4 py-2.5">
-                  <dt class="text-sm font-semibold text-brand-dark">One dashboard</dt>
-                  <dd class="text-right text-xs text-muted">Orders, earnings and payouts</dd>
-                </div>
-              </dl>
-
-              <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <button
-                  type="button"
-                  class="rounded-lg px-1 py-2 text-left text-xs font-semibold text-muted transition hover:text-brand-dark"
-                  @click="dismissStoreNotice"
-                >
-                  Dismiss
-                </button>
+              <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
                 <a
                   href="#/stores"
-                  class="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-brand to-brand-dark px-5 py-2.5 text-sm font-bold whitespace-nowrap text-white transition hover:brightness-110"
-                  @click="dismissStoreNotice"
+                  class="clay-btn-gold inline-flex flex-1 items-center justify-center rounded-2xl bg-gradient-to-r from-accent to-accent-dark px-5 py-3.5 text-sm font-bold tracking-wide text-white transition hover:brightness-110"
+                  @click="dismissStorePromo"
                 >
-                  Open your store
+                  Create my store — it's free
                 </a>
+                <button
+                  type="button"
+                  class="rounded-2xl px-4 py-3 text-sm font-semibold text-muted transition hover:bg-brand-soft hover:text-brand-dark"
+                  @click="dismissStorePromo"
+                >
+                  Maybe later
+                </button>
               </div>
+              <p class="mt-3 text-center text-[11px] text-muted">Takes less than a minute. No setup fees.</p>
             </div>
           </div>
         </div>
-      </Transition>
-
-      <!-- Refund guarantee popup -->
-      <Transition name="dp-pop">
-        <section v-if="!noticeDismissed && noticeVisible" class="pointer-events-none fixed inset-x-4 bottom-4 z-50 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[27rem]">
-          <div class="clay pointer-events-auto relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark via-brand to-accent p-4 pr-10 text-white sm:p-5 sm:pr-11">
-            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,#ffffff2e,transparent_55%)]"></div>
-            <div class="pointer-events-none absolute -bottom-12 -left-10 h-36 w-36 rounded-full bg-white/10 blur-2xl"></div>
-
-            <button
-              type="button"
-              aria-label="Dismiss refund notice"
-              class="absolute top-3 right-3 z-10 flex h-8 w-8 items-center justify-center rounded-xl bg-white/15 text-white transition hover:bg-white/25"
-              @click="dismissNotice"
-            >
-              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-            </button>
-
-            <div class="flex items-start gap-3">
-              <span class="clay-sm flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15">
-                <svg class="h-5.5 w-5.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-              </span>
-              <div class="min-w-0">
-                <p class="font-heading text-sm font-bold tracking-tight sm:text-base">Refund guarantee</p>
-                <p class="mt-0.5 text-xs leading-relaxed text-white/85 sm:text-sm">
-                  If an order ever fails, we refund you automatically through Paystack.
-                </p>
-              </div>
-            </div>
-
-            <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] font-semibold text-white/95 sm:text-xs">
-              <li class="flex items-center gap-1.5">
-                <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/15">
-                  <svg class="h-2.5 w-2.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                </span>
-                Instant delivery
-              </li>
-              <li class="flex items-center gap-1.5">
-                <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white/15">
-                  <svg class="h-2.5 w-2.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                </span>
-                Refunds on failed orders
-              </li>
-            </ul>
-
-            <a
-              :href="REFUND_POLICY_URL"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="clay-btn-light mt-3 inline-flex items-center rounded-xl bg-surface px-3.5 py-2 text-xs font-bold whitespace-nowrap text-brand"
-            >
-              How Paystack refunds work ↗
-            </a>
-          </div>
-        </section>
       </Transition>
 
       <!-- Loading / error for networks -->

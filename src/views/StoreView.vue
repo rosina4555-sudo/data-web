@@ -27,7 +27,9 @@ const tabs = [
   { id: 'settings', label: 'Shop settings', icon: 'user' },
 ]
 
-const activeTab = ref('overview')
+const props = defineProps({ initialTab: { type: String, default: '' }, focusOrderId: { type: [String, Number], default: '' } })
+const valid = new Set(['overview','prices','orders','earnings','payouts','settings'])
+const activeTab = ref(valid.has(props.initialTab) ? props.initialTab : 'overview')
 const store = ref(getStore())
 const notifyOn = ref(false)
 const notifyBusy = ref(false)
@@ -214,7 +216,7 @@ const copyShopLink = async () => {
 
     <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:py-7">
       <KeepAlive>
-        <component :is="ActivePanel" :key="activeTab" @go-tab="activeTab = $event" />
+        <component :is="ActivePanel" :key="activeTab" v-bind="activeTab === 'orders' ? { focusOrderId: props.focusOrderId } : {}" @go-tab="activeTab = $event" />
       </KeepAlive>
     </main>
   </div>

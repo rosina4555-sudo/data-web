@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onBeforeUnmount, onMounted } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { logout } from '../services/auth'
 import { adminApi, getAdmin } from '../services/api'
 import { toast } from '../services/toast'
@@ -16,6 +16,11 @@ import RoutingPanel from '../components/admin/RoutingPanel.vue'
 import WebhooksPanel from '../components/admin/WebhooksPanel.vue'
 import StoresPanel from '../components/admin/StoresPanel.vue'
 
+const props = defineProps({
+  initialTab: { type: String, default: '' },
+  initialSection: { type: String, default: '' },
+  focusWithdrawalId: { type: [String, Number], default: '' },
+})
 defineEmits(['logout'])
 
 const tabs = [
@@ -29,7 +34,11 @@ const tabs = [
   { id: 'webhooks', label: 'Webhooks', icon: 'webhook' },
   { id: 'stores', label: 'Stores', icon: 'store' },
 ]
-const activeTab = ref('overview')
+const valid = new Set(['overview','orders','refunds','packages','networks','providers','routing','webhooks','stores'])
+const activeTab = ref(valid.has(props.initialTab) ? props.initialTab : 'overview')
+watch(() => [props.initialTab, props.initialSection, props.focusWithdrawalId], () => {
+  if (props.initialTab && valid.has(props.initialTab)) activeTab.value = props.initialTab
+})
 const adminInfo = ref(getAdmin())
 const notifyOn = ref(false)
 const notifyBusy = ref(false)
@@ -88,7 +97,7 @@ const pollPayouts = async () => {
       const amount = Number(first?.amount_minor || 0) / 100
       notify('Payout request received', {
         body: `${name} requested GHS ${amount.toFixed(2)}.`,
-        href: '#/admin',
+        href: `#/admin?tab=stores&section=withdrawals&withdrawal=${first.id}`,
         tag: `payout-${first.id}`,
       })
       toast(`${name} requested a payout of GHS ${amount.toFixed(2)}.`, 'success')
@@ -192,7 +201,10 @@ const ActivePanel = computed(() => panels[activeTab.value])
     <!-- Panel -->
     <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:py-7">
       <KeepAlive>
-        <component :is="ActivePanel" />
+        <component
+          :is="ActivePanel"
+          v-bind="activeTab === 'stores' ? { initialSection: props.initialSection, focusWithdrawalId: props.focusWithdrawalId } : {}"
+        />
       </KeepAlive>
     </main>
   </div>

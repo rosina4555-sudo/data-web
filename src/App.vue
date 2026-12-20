@@ -52,6 +52,13 @@ const readHash = () => {
 }
 
 const hash = ref(readHash())
+
+const parseHashParams = (h) => {
+  const q = (h || '').split('?')[1] || ''
+  return new URLSearchParams(q)
+}
+const hashParams = computed(() => parseHashParams(hash.value))
+
 const authed = ref(false)
 const partnerAuthed = ref(false)
 const tenantAuthed = ref(false)
@@ -226,9 +233,15 @@ const onStoreAuthenticated = () => {
     />
     <StorefrontView v-else-if="isStorefront" :slug="storefrontSlug" />
     <StoreLogin v-else-if="isStoresLogin" @authenticated="onStoreAuthenticated" />
-    <StoreView v-else-if="isStoresDashboard" />
+    <StoreView v-else-if="isStoresDashboard" :initial-tab="hashParams.get('tab') || ''" :focus-order-id="hashParams.get('order') || ''" />
     <AdminLogin v-else-if="isLogin" @authenticated="onAuthenticated" />
-    <AdminView v-else-if="isDashboard" @logout="onLogout" />
+    <AdminView
+      v-else-if="isDashboard"
+      :initial-tab="hashParams.get('tab') || ''"
+      :initial-section="hashParams.get('section') || ''"
+      :focus-withdrawal-id="hashParams.get('withdrawal') || ''"
+      @logout="onLogout"
+    />
     <PartnersLogin
       v-else-if="isPartnersLogin"
       @authenticated="onPartnerAuthenticated"

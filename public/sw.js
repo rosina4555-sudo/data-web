@@ -22,6 +22,7 @@ self.addEventListener('push', (event) => {
     requireInteraction: true,
     vibrate: [200, 100, 200, 100, 200],
     timestamp: Date.now(),
+    silent: false,
   }
 
   event.waitUntil(

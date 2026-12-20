@@ -1,12 +1,17 @@
 <script setup>
-import { ref, computed, onMounted, onDeactivated } from 'vue'
+import { ref, computed, onMounted, onDeactivated, watch } from 'vue'
 import { adminApi } from '../../services/api'
 import { currency, formatDateTime, timeAgo } from '../../utils/format'
 import { toast } from '../../services/toast'
 import Pagination from './Pagination.vue'
 import StoreDetailSheet from './StoreDetailSheet.vue'
 
-const section = ref('stores')
+const props = defineProps({
+  initialSection: { type: String, default: '' },
+  focusWithdrawalId: { type: [String, Number], default: '' },
+})
+
+const section = ref(props.initialSection || 'stores')
 
 const SECTIONS = [
   { id: 'stores', label: 'Stores' },
@@ -153,7 +158,7 @@ const savePrice = async (p) => {
 
 /* ----------------------------------------------------------- withdrawals -- */
 
-const withdrawalStatus = ref('requested')
+const withdrawalStatus = ref(props.focusWithdrawalId ? '' : 'requested')
 const withdrawals = ref([])
 const withdrawalMeta = ref({ current_page: 1, last_page: 1, total: 0 })
 const withdrawalsLoading = ref(true)
@@ -191,6 +196,11 @@ const loadWithdrawals = async () => {
     const res = await adminApi.getStoreWithdrawals(params)
     withdrawals.value = res.data || []
     withdrawalMeta.value = res.meta || withdrawalMeta.value
+    if (props.focusWithdrawalId) {
+      const id = String(props.focusWithdrawalId)
+      const row = withdrawals.value.find((w) => String(w.id) === id)
+      if (row) row._focused = true
+    }
   } catch (err) {
     withdrawalsError.value = err?.message || 'Could not load withdrawals.'
     noteFailure(err)
@@ -269,6 +279,15 @@ onMounted(() => {
   loadStores()
   loadPrices()
   loadWithdrawals()
+  if (props.focusWithdrawalId) section.value = 'withdrawals'
+})
+
+watch(() => [props.initialSection, props.focusWithdrawalId], () => {
+  if (props.initialSection) section.value = props.initialSection
+  if (props.focusWithdrawalId) {
+    section.value = 'withdrawals'
+    loadWithdrawals()
+  }
 })
 
 // The tab is kept alive, so an open drawer or confirmation dialog would keep
@@ -517,7 +536,7 @@ onDeactivated(() => {
       </div>
 
       <div v-else class="space-y-2">
-        <div v-for="w in withdrawals" :key="w.id" class="clay rounded-2xl bg-surface p-4">
+        <div v-for="w in withdrawals" :key="w.id" :id="'withdrawal-' + w.id" class="clay rounded-2xl bg-surface p-4" :class="w._focused ? 'ring-2 ring-brand/40 bg-brand/[0.03]' : ''">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div class="min-w-0">
               <button type="button" class="truncate text-sm font-bold text-brand-dark hover:text-brand" @click="detailId = w.store?.id">

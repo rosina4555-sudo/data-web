@@ -6,6 +6,8 @@ import { toast } from '../../services/toast'
 import StatusPill from '../StatusPill.vue'
 import Pagination from '../admin/Pagination.vue'
 
+const props = defineProps({ focusOrderId: { type: [String, Number], default: '' } })
+
 const STATUSES = ['PENDING_PAYMENT', 'PAID', 'SUBMITTED', 'SUCCESS', 'FAILED', 'SUPERVISED', 'REFUNDED', 'EXPIRED']
 
 const rows = ref([])
@@ -24,6 +26,11 @@ const load = async () => {
     const res = await storeApi.orders(params)
     rows.value = res.data || []
     meta.value = res.meta || meta.value
+    if (props.focusOrderId) {
+      const id = String(props.focusOrderId)
+      const row = rows.value.find((r) => String(r.id) === id)
+      if (row) row._focused = true
+    }
   } catch (err) {
     loadError.value = err?.message || 'Could not load your orders.'
     toast(loadError.value, 'error')
@@ -97,7 +104,7 @@ onMounted(load)
             </tr>
           </thead>
           <tbody>
-            <tr v-for="o in rows" :key="o.reference" class="border-b border-brand/5 hover:bg-brand-soft/40">
+            <tr v-for="o in rows" :key="o.reference" :id="'order-' + o.id" class="border-b border-brand/5 hover:bg-brand-soft/40" :class="o._focused ? 'bg-brand/[0.04]' : ''">
               <td class="px-4 py-3 font-mono font-bold text-brand">{{ o.reference }}</td>
               <td class="px-4 py-3">
                 <span class="font-semibold text-brand-dark">{{ o.package }}</span>
@@ -116,7 +123,7 @@ onMounted(load)
       </div>
 
       <ul v-if="rows.length" class="space-y-3 lg:hidden">
-        <li v-for="o in rows" :key="o.reference" class="clay rounded-3xl bg-surface p-4">
+        <li v-for="o in rows" :key="o.reference" :id="'m-order-' + o.id" class="clay rounded-3xl bg-surface p-4" :class="o._focused ? 'ring-2 ring-brand/40 bg-brand/[0.03]' : ''">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <p class="font-mono text-[11px] font-bold text-brand">{{ o.reference }}</p>

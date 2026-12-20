@@ -91,3 +91,11 @@ export async function unsubscribeStorePush() {
   }
   return true
 }
+
+export async function testAdminPush() {
+  return request('POST', '/v1/admin/push/test', {})
+}
+
+export async function testStorePush() {
+  return request('POST', '/v1/store/push/test', {}, { tokenKey: STORE_TOKEN_KEY, adminKey: 'dp_store', loginRoute: '#/stores' })
+}

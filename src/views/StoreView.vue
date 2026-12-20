@@ -8,7 +8,7 @@
 import { ref, computed, onBeforeUnmount, onMounted } from 'vue'
 import { storeApi, storeLogout, getStore } from '../services/storeApi'
 import { toast } from '../services/toast'
-import { pushSupported, pushStatus, subscribeStorePush, unsubscribeStorePush, testStorePush } from '../services/push'
+import { pushSupported, pushStatus, subscribeStorePush, unsubscribeStorePush } from '../services/push'
 import { notify, getSeenIds, markSeenIds } from '../services/notifications'
 import Logo from '../components/Logo.vue'
 import OverviewPanel from '../components/store/OverviewPanel.vue'
@@ -49,22 +49,6 @@ const turnOnNotifications = async () => {
     toast('Order alerts enabled.', 'success')
   } catch (e) {
     toast(e.message || 'Notification permission was not granted.', 'error')
-  } finally {
-    notifyBusy.value = false
-  }
-}
-
-const sendTestNotification = async () => {
-  if (notifyBusy.value) return
-  notifyBusy.value = true
-  try {
-    const res = await testStorePush()
-    const r = res?.data?.report || res?.report
-    const local = res?.local?.local || 'no'
-    if (r && r.sent > 0) toast(`Push sent (${r.sent}). Local: ${local}.`, local === 'shown' ? 'success' : 'info')
-    else toast(`No push delivered (${JSON.stringify(r || {})}). Local: ${local}.`, 'error')
-  } catch (e) {
-    toast(e.message || 'Could not send test notification.', 'error')
   } finally {
     notifyBusy.value = false
   }
@@ -150,13 +134,7 @@ const copyShopLink = async () => {
           >
             {{ notifyBusy ? 'Enabling…' : 'Enable alerts' }}
           </button>
-          <button
-            v-else-if="notifyOn"
-            type="button"
-            class="inline-flex items-center whitespace-nowrap rounded-lg bg-emerald-50 px-2 py-1.5 text-[10px] font-bold tracking-widest text-emerald-700 uppercase transition hover:bg-emerald-100 disabled:opacity-60"
-            :disabled="notifyBusy"
-            @click="sendTestNotification"
-          >{{ notifyBusy ? 'Sending…' : 'Test alert' }}</button>
+          <span v-else-if="notifyOn" class="hidden items-center whitespace-nowrap rounded-lg bg-emerald-50 px-2 py-1.5 text-[10px] font-bold tracking-widest text-emerald-700 uppercase sm:inline-flex">Alerts on</span>
           <a
             :href="publicHref"
             target="_blank"

@@ -125,16 +125,27 @@ onUnmounted(() => {
         <a href="#/partners" class="clay-btn rounded-xl bg-gradient-to-r from-accent to-accent-dark px-3.5 py-2 text-xs font-bold text-white">Dealer console</a>
       </div>
 
-      <!-- Mobile toggle -->
-      <button
-        type="button"
-        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-brand/10 bg-surface text-brand-dark transition-colors hover:border-brand/25 md:hidden"
-        :aria-expanded="open"
-        aria-label="Toggle navigation menu"
-        @click="open = !open"
-      >
-        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" v-html="open ? ICON_PATHS.close : ICON_PATHS.menu"></svg>
-      </button>
+      <!-- Mobile quick create store + toggle -->
+      <div class="flex items-center gap-2 md:hidden">
+        <a
+          href="#/stores"
+          class="clay-btn-gold inline-flex h-10 shrink-0 items-center gap-1.5 rounded-2xl bg-gradient-to-r from-accent to-accent-dark px-3 text-xs font-bold text-white shadow-sm transition hover:brightness-110"
+          aria-label="Create store"
+          @click="close"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" v-html="ICON_PATHS.store"></svg>
+          Create store
+        </a>
+        <button
+          type="button"
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-brand/10 bg-surface text-brand-dark transition-colors hover:border-brand/25"
+          :aria-expanded="open"
+          aria-label="Toggle navigation menu"
+          @click="open = !open"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" v-html="open ? ICON_PATHS.close : ICON_PATHS.menu"></svg>
+        </button>
+      </div>
     </div>
   </header>
 

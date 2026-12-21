@@ -11,6 +11,7 @@ import PartnersView from './views/PartnersView.vue'
 import TenantView from './views/TenantView.vue'
 import StorefrontView from './views/StorefrontView.vue'
 import StorefrontNetworkView from './views/StorefrontNetworkView.vue'
+import AfaRegistrationView from './views/AfaRegistrationView.vue'
 import StoreLogin from './views/StoreLogin.vue'
 import StoreView from './views/StoreView.vue'
 import ClosedView from './views/ClosedView.vue'
@@ -159,12 +160,16 @@ const isPartnersHub = computed(() => hash.value.startsWith('#/partners'))
 // separate sessions. Public first: '#/s/...' must never be mistaken for a hub.
 // '#/s/{slug}' is the shop home; '#/s/{slug}/{network}' is a per-network listing.
 const storefrontMatch = computed(() => hash.value.match(/^#\/s\/([^/?#]+)(?:\/([^/?#]+))?/))
-const isStorefront = computed(() => !!storefrontMatch.value)
+const isStorefrontAfa = computed(() => !!storefrontAfaMatch.value)
+const isStorefront = computed(() => !!storefrontMatch.value && !isStorefrontAfa.value)
 const storefrontSlug = computed(() => storefrontMatch.value?.[1] || '')
 const storefrontNetwork = computed(() => storefrontMatch.value?.[2] || '')
 const isStoresHub = computed(() => hash.value.startsWith('#/stores'))
 const isStoresLogin = computed(() => isStoresHub.value && !storeAuthed.value)
 const isStoresDashboard = computed(() => isStoresHub.value && storeAuthed.value)
+
+const isAfa = computed(() => hash.value === '#/afa' || hash.value.startsWith('#/afa?'))
+const storefrontAfaMatch = computed(() => hash.value.match(/^#\/s\/([^/?#]+)\/afa(?:[/?#]|$)/))
 
 // One door, two destinations behind it. The credentials decide which: a staff
 // session renders the operator console, a partner's own session renders their
@@ -188,7 +193,9 @@ const knownHash = computed(
     isAdminHub.value ||
     isPartnersHub.value ||
     isStoresHub.value ||
-    isStorefront.value,
+    isStorefront.value ||
+    isAfa.value ||
+    isStorefrontAfa.value,
 )
 
 const onAuthenticated = () => {
@@ -226,6 +233,8 @@ const onStoreAuthenticated = () => {
     <NetworkView v-else-if="isNetwork" :network-code="networkCode" />
     <TrackOrderView v-else-if="isTrack" />
     <DocsView v-else-if="isDocs" />
+    <AfaRegistrationView v-else-if="isAfa" />
+    <AfaRegistrationView v-else-if="isStorefrontAfa" :slug="storefrontSlug" />
     <StorefrontNetworkView
       v-else-if="isStorefront && storefrontNetwork"
       :slug="storefrontSlug"

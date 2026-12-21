@@ -86,6 +86,10 @@ export const storefrontApi = {
     request('GET', `/v1/storefronts/${encodeURIComponent(slug)}/last-delivered`, null, {
       allow401: true,
     }),
+  afa: (slug) =>
+    request('GET', `/v1/storefronts/${encodeURIComponent(slug)}/afa`, null, {
+      allow401: true,
+    }),
   createOrder: (slug, packageId, phone, idempotencyKey = null) => {
     const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}
     return request(
@@ -108,6 +112,7 @@ export const storeApi = {
   packages: () => request('GET', '/v1/store/packages', null, sessionOptions),
   setPackagePrice: (packageId, data) =>
     request('PUT', `/v1/store/packages/${packageId}`, data, sessionOptions),
+  setAfaPrice: (data) => request('PUT', '/v1/store/afa', data, sessionOptions),
 
   orders: (params = {}) => {
     const qs = new URLSearchParams(params).toString()

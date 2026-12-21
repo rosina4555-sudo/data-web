@@ -59,9 +59,13 @@ const cardFor = (network) => {
 const searchQuery = ref('')
 const networks = ref([])
 const packages = ref([]) // only for the hero bundle count and price range
+const afaOffer = ref(null)
 
 const loading = ref(true)
 const loadError = ref('')
+
+// Replace with the WhatsApp channel link.
+const whatsappChannelUrl = 'https://whatsapp.com/channel/0029VbBhpUMHAdNaa8fED23D'
 
 // Store creation promo popup: shown once per full page load/refresh.
 const storePromoVisible = ref(false)
@@ -75,8 +79,12 @@ onMounted(async () => {
     setTimeout(openStorePromo, 450)
   }
   try {
-    const res = await api.getNetworks()
+    const [res, afaRes] = await Promise.all([
+      api.getNetworks(),
+      api.getAfaOffer().catch(() => null),
+    ])
     networks.value = res.data || res.networks || []
+    afaOffer.value = afaRes?.data?.available ? afaRes.data : null
     if (networks.value.length) loadPackages(networks.value[0].id)
   } catch (err) {
     loadError.value = err?.message || 'Failed to load networks.'
@@ -107,6 +115,12 @@ const filteredNetworks = computed(() => {
 const openNetwork = (network) => {
   window.location.hash = `#/n/${encodeURIComponent(network.code)}`
 }
+const openAfa = () => {
+  window.location.hash = '#/afa'
+}
+const showAfa = computed(() => !!afaOffer.value && (!searchQuery.value.trim() || 'mtn afa registration'.includes(searchQuery.value.trim().toLowerCase())))
+const firstNetworks = computed(() => filteredNetworks.value.slice(0, 2))
+const restNetworks = computed(() => filteredNetworks.value.slice(2))
 
 const openFirstNetwork = () => {
   if (filteredNetworks.value.length) openNetwork(filteredNetworks.value[0])
@@ -185,72 +199,55 @@ const priceSummary = computed(() => {
       <Transition name="dp-modal">
         <div
           v-if="storePromoVisible"
-          class="fixed inset-0 z-[70] flex items-end justify-center bg-brand-dark/50 p-3 sm:items-center sm:p-4"
+          class="fixed inset-0 z-[70] flex items-end justify-center bg-brand-dark/45 p-3 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="store-promo-title"
           @click.self="dismissStorePromo"
         >
-          <div class="dp-modal-panel relative w-full max-w-xl overflow-hidden rounded-[1.75rem] border border-white/20 bg-surface shadow-2xl">
-            <div class="relative overflow-hidden bg-gradient-to-br from-brand-dark via-brand to-accent px-5 py-6 text-white sm:px-7 sm:py-7">
-              <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,#ffffff30,transparent_55%)]"></div>
-              <div class="pointer-events-none absolute -bottom-14 -right-8 h-44 w-44 rounded-full bg-white/10 blur-2xl"></div>
+          <div class="dp-modal-panel relative w-full max-w-[22rem] overflow-hidden rounded-3xl border border-brand/10 bg-surface shadow-2xl sm:max-w-md">
+            <div class="relative bg-gradient-to-br from-brand-dark via-brand to-accent px-4 py-4 text-white sm:px-6 sm:py-6">
               <button
                 type="button"
                 aria-label="Close"
-                class="absolute top-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-white transition hover:bg-white/25"
+                class="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white transition hover:bg-white/25"
                 @click="dismissStorePromo"
               >
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
               </button>
-              <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10px] font-extrabold tracking-[0.16em] uppercase">
-                <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
-                New on DataPadi
-              </span>
-              <h2 id="store-promo-title" class="font-heading mt-3 max-w-md text-2xl leading-tight font-bold tracking-tight sm:text-3xl">
-                Start your own data business today.
+              <p class="text-[10px] font-bold tracking-[0.14em] text-white/75 uppercase">For resellers</p>
+              <h2 id="store-promo-title" class="font-heading mt-2 pr-8 text-xl leading-tight font-bold tracking-tight sm:text-2xl">
+                Create your own DataPadi store
               </h2>
-              <p class="mt-2 max-w-md text-sm leading-relaxed text-white/85">
-                Create your own DataPadi store, set your prices, share one link, and earn profit on every order delivered.
+              <p class="mt-2 max-w-sm text-[13px] leading-relaxed text-white/85 sm:text-sm">
+                Set your prices, share your link, and earn on every completed order.
               </p>
             </div>
 
-            <div class="px-5 py-5 sm:px-7 sm:py-6">
-              <div class="grid gap-3 sm:grid-cols-3">
-                <div class="rounded-2xl bg-brand-soft/60 p-3">
-                  <p class="text-[10px] font-bold tracking-widest text-brand uppercase">Your link</p>
-                  <p class="mt-1 text-sm font-bold text-brand-dark">Your own shop page</p>
-                  <p class="mt-0.5 text-[11px] leading-relaxed text-muted">Share one link on WhatsApp or socials.</p>
-                </div>
-                <div class="rounded-2xl bg-brand-soft/60 p-3">
-                  <p class="text-[10px] font-bold tracking-widest text-brand uppercase">Your prices</p>
-                  <p class="mt-1 text-sm font-bold text-brand-dark">You control profit</p>
-                  <p class="mt-0.5 text-[11px] leading-relaxed text-muted">Set your selling price on every bundle.</p>
-                </div>
-                <div class="rounded-2xl bg-brand-soft/60 p-3">
-                  <p class="text-[10px] font-bold tracking-widest text-brand uppercase">Your earnings</p>
-                  <p class="mt-1 text-sm font-bold text-brand-dark">Track & withdraw</p>
-                  <p class="mt-0.5 text-[11px] leading-relaxed text-muted">Orders, earnings and payouts in one dashboard.</p>
-                </div>
-              </div>
+            <div class="px-4 py-4 sm:px-6 sm:py-5">
+              <ul class="space-y-2 text-[13px] text-muted">
+                <li class="flex items-start gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand"></span><span>Your own shop link.</span></li>
+                <li class="flex items-start gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand"></span><span>Your own prices and profit.</span></li>
+                <li class="flex items-start gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand"></span><span>Order tracking and withdrawals.</span></li>
+              </ul>
 
-              <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div class="mt-4 flex gap-2">
                 <a
                   href="#/stores"
-                  class="clay-btn-gold inline-flex flex-1 items-center justify-center rounded-2xl bg-gradient-to-r from-accent to-accent-dark px-5 py-3.5 text-sm font-bold tracking-wide text-white transition hover:brightness-110"
+                  class="clay-btn-gold inline-flex flex-1 items-center justify-center rounded-xl bg-gradient-to-r from-accent to-accent-dark px-4 py-3 text-sm font-bold text-white transition hover:brightness-110"
                   @click="dismissStorePromo"
                 >
-                  Create my store — it's free
+                  Create store
                 </a>
                 <button
                   type="button"
-                  class="rounded-2xl px-4 py-3 text-sm font-semibold text-muted transition hover:bg-brand-soft hover:text-brand-dark"
+                  class="rounded-xl px-3 py-3 text-sm font-semibold text-muted transition hover:bg-brand-soft hover:text-brand-dark"
                   @click="dismissStorePromo"
                 >
-                  Maybe later
+                  Not now
                 </button>
               </div>
-              <p class="mt-3 text-center text-[11px] text-muted">Takes less than a minute. No setup fees.</p>
+              <p class="mt-2.5 text-center text-[11px] text-muted">Free to set up.</p>
             </div>
           </div>
         </div>
@@ -278,9 +275,9 @@ const priceSummary = computed(() => {
             <h2 class="font-heading text-base font-bold tracking-tight text-brand-dark sm:text-xl lg:text-2xl">Choose your network</h2>
             <p class="hidden text-xs font-medium text-muted sm:block">{{ networks.length }} networks · tap to open bundles</p>
           </div>
-          <div v-if="filteredNetworks.length" class="space-y-2.5 sm:space-y-4">
+          <div v-if="filteredNetworks.length || showAfa" class="space-y-2.5 sm:space-y-4">
             <button
-              v-for="n in filteredNetworks"
+              v-for="n in firstNetworks"
               :key="n.id"
               type="button"
               class="group relative isolate flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left shadow-[0_12px_28px_-16px_rgba(11,46,32,0.45)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-16px_rgba(11,46,32,0.5)] active:translate-y-0 sm:gap-5 sm:rounded-[1.75rem] sm:px-5 sm:py-5"
@@ -331,6 +328,46 @@ const priceSummary = computed(() => {
                 <path d="M9 18l6-6-6-6" />
               </svg>
             </button>
+
+            <button
+              v-if="showAfa"
+              type="button"
+              class="group relative isolate flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left shadow-[0_12px_28px_-16px_rgba(11,46,32,0.45)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-16px_rgba(11,46,32,0.5)] active:translate-y-0 sm:gap-5 sm:rounded-[1.75rem] sm:px-5 sm:py-5 bg-gradient-to-r from-[#ffe45e] via-[#ffcc00] to-[#ffb000]"
+              @click="openAfa"
+            >
+              <span class="pointer-events-none absolute -top-1/2 -right-10 -z-10 h-[200%] w-1/2 rotate-[22deg] bg-white/15" aria-hidden="true"></span>
+              <span class="pointer-events-none absolute -bottom-1/2 right-16 -z-10 h-[200%] w-1/4 rotate-[22deg] bg-white/10" aria-hidden="true"></span>
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/20 p-1 sm:h-[4.5rem] sm:w-[4.5rem] sm:rounded-2xl sm:p-1.5">
+                <NetworkLogo fill code="MTN" :size="62" tone="brand" />
+              </span>
+              <span class="h-8 w-px shrink-0 bg-[#17140c]/20 sm:h-11" aria-hidden="true"></span>
+              <span class="min-w-0 flex-1">
+                <span class="font-heading block truncate text-base leading-tight font-bold tracking-tight text-[#17140c] sm:text-xl">MTN AFA</span>
+                <span class="mt-0.5 block text-[11px] font-medium text-[#17140c]/80 sm:mt-1 sm:text-[13px]">Registration • {{ currency((afaOffer.price_minor || 0) / 100) }}</span>
+              </span>
+              <svg class="h-5 w-5 shrink-0 text-[#17140c] transition-transform duration-200 group-hover:translate-x-0.5 sm:h-6 sm:w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+            </button>
+
+            <button
+              v-for="n in restNetworks"
+              :key="`rest-${n.id}`"
+              type="button"
+              class="group relative isolate flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left shadow-[0_12px_28px_-16px_rgba(11,46,32,0.45)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-16px_rgba(11,46,32,0.5)] active:translate-y-0 sm:gap-5 sm:rounded-[1.75rem] sm:px-5 sm:py-5"
+              :class="cardFor(n).bg"
+              @click="openNetwork(n)"
+            >
+              <span class="pointer-events-none absolute -top-1/2 -right-10 -z-10 h-[200%] w-1/2 rotate-[22deg] bg-white/15" aria-hidden="true"></span>
+              <span class="pointer-events-none absolute -bottom-1/2 right-16 -z-10 h-[200%] w-1/4 rotate-[22deg] bg-white/10" aria-hidden="true"></span>
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl p-1 sm:h-[4.5rem] sm:w-[4.5rem] sm:rounded-2xl sm:p-1.5" :class="cardFor(n).tile">
+                <NetworkLogo fill :code="n.code" :size="62" :tone="cardFor(n).tone" />
+              </span>
+              <span class="h-8 w-px shrink-0 sm:h-11" :class="cardFor(n).divider" aria-hidden="true"></span>
+              <span class="min-w-0 flex-1">
+                <span class="font-heading block truncate text-base leading-tight font-bold tracking-tight sm:text-xl" :class="cardFor(n).title">{{ cardFor(n).label }}</span>
+                <span class="mt-0.5 block text-[11px] font-medium sm:mt-1 sm:text-[13px]" :class="cardFor(n).sub">Data • Bundles</span>
+              </span>
+              <svg class="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 sm:h-6 sm:w-6" :class="cardFor(n).chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+            </button>
           </div>
           <p v-else class="rounded-2xl border border-brand/10 bg-surface px-4 py-6 text-center text-sm text-muted">
             No network matches "{{ searchQuery }}".
@@ -372,6 +409,25 @@ const priceSummary = computed(() => {
         </section>
       </template>
     </main>
+
+    <!-- WhatsApp channel floating button -->
+    <a
+      :href="whatsappChannelUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Join our WhatsApp channel"
+      class="group fixed right-4 bottom-4 z-[60] inline-flex items-center gap-2.5 rounded-full bg-[#25D366] px-4 py-3 text-white shadow-[0_14px_30px_-10px_rgba(37,211,102,0.75)] ring-1 ring-white/30 transition hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-10px_rgba(37,211,102,0.85)] sm:right-6 sm:bottom-6"
+    >
+      <span class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .17 5.33.16 11.89c0 2.1.55 4.14 1.59 5.95L0 24l6.3-1.65a11.86 11.86 0 0 0 5.75 1.47h.01c6.56 0 11.89-5.34 11.9-11.9 0-3.18-1.24-6.17-3.44-8.44Zm-8.46 18.32h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.64-.24-.38a9.85 9.85 0 0 1-1.51-5.28C2.18 6.44 6.61 2 12.07 2a9.82 9.82 0 0 1 6.98 2.9 9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.9-9.88 9.91Zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.76-1.66-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49 0 1.47 1.07 2.89 1.22 3.09.15.2 2.1 3.21 5.1 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/>
+        </svg>
+      </span>
+      <span class="pr-1 text-left leading-tight">
+        <span class="block text-[10px] font-bold tracking-[0.12em] text-white/80 uppercase">WhatsApp</span>
+        <span class="block text-sm font-bold">Join channel</span>
+      </span>
+    </a>
 
     <!-- Footer -->
     <footer class="mt-8 shrink-0 border-t border-brand/10 bg-surface sm:mt-12">

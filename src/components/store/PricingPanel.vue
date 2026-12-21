@@ -6,6 +6,8 @@ import { toast } from '../../services/toast'
 
 const rows = ref([])
 const drafts = ref({})
+const afa = ref(null)
+const afaDraft = ref({ price: '', active: false, saving: false })
 const loading = ref(true)
 const loadError = ref('')
 
@@ -57,7 +59,7 @@ const groups = computed(() => {
     .map((group) => ({ ...group, rows: group.rows.slice().sort(compareSize) }))
 })
 
-const hydrate = (list) => {
+const hydrate = (list, afaData = null) => {
   rows.value = list
   const next = {}
   for (const row of list) {
@@ -69,6 +71,14 @@ const hydrate = (list) => {
     }
   }
   drafts.value = next
+  afa.value = afaData
+  if (afaData) {
+    afaDraft.value = {
+      price: afaData.sell_price_minor !== null ? (afaData.sell_price_minor / 100).toFixed(2) : '',
+      active: !!afaData.is_active,
+      saving: false,
+    }
+  }
 }
 
 const load = async () => {
@@ -76,7 +86,7 @@ const load = async () => {
   loadError.value = ''
   try {
     const res = await storeApi.packages()
-    hydrate(res.data || [])
+    hydrate(res.data || [], res.afa || null)
   } catch (err) {
     loadError.value = err?.message || 'Could not load your prices.'
     toast(loadError.value, 'error')
@@ -152,6 +162,37 @@ const setSuggested = (row) => {
   const suggested = Math.ceil((row.base_price_minor * 1.2) / 50) / 100
   draft.price = suggested.toFixed(2)
 }
+
+const afaProfit = computed(() => {
+  if (!afa.value) return null
+  const price = Number(afaDraft.value.price)
+  if (!Number.isFinite(price)) return null
+  return Math.round(price * 100) - (afa.value.base_price_minor || 0)
+})
+const afaBelowFloor = computed(() => {
+  if (!afa.value || !afaDraft.value.price) return false
+  const price = Number(afaDraft.value.price)
+  return Number.isFinite(price) && Math.round(price * 100) < (afa.value.base_price_minor || 0)
+})
+const saveAfa = async () => {
+  if (!afa.value || afaDraft.value.saving) return
+  if (afaBelowFloor.value) {
+    toast(`The lowest AFA price is ${currency((afa.value.base_price_minor || 0) / 100)}.`, 'error')
+    return
+  }
+  afaDraft.value.saving = true
+  try {
+    const res = await storeApi.setAfaPrice({ sell_price: String(afaDraft.value.price), is_active: afaDraft.value.active })
+    if (res.data) {
+      afa.value = res.data
+      afaDraft.value.price = res.data.sell_price_minor !== null ? (res.data.sell_price_minor / 100).toFixed(2) : ''
+      afaDraft.value.active = !!res.data.is_active
+    }
+    toast('AFA price saved.', 'success')
+  } catch (e) {
+    toast(e?.message || 'Could not save AFA price.', 'error')
+  } finally { afaDraft.value.saving = false }
+}
 </script>
 
 <template>
@@ -176,7 +217,36 @@ const setSuggested = (row) => {
     </div>
 
     <template v-else>
-      <div v-if="!withBase.length" class="clay rounded-3xl bg-surface py-14 text-center">
+      <div v-if="afa" class="clay overflow-hidden rounded-3xl bg-surface">
+        <div class="flex items-center justify-between gap-2 border-b border-brand/10 bg-bg/60 px-4 py-2.5">
+          <div class="flex min-w-0 items-center gap-2">
+            <span class="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold tracking-widest text-amber-700 uppercase">MTN AFA</span>
+            <span class="truncate text-xs font-semibold text-muted">Registration service</span>
+          </div>
+          <span class="shrink-0 text-[10px] font-bold text-muted/70">{{ afa.available ? 'Available to stores' : 'Not active' }}</span>
+        </div>
+        <div class="grid gap-3 px-4 py-4 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto] lg:items-center">
+          <div class="min-w-0">
+            <p class="truncate font-heading text-sm font-bold text-brand-dark">{{ afa.name }}</p>
+            <p class="mt-0.5 text-xs text-muted">Registration processed within 3 working days</p>
+          </div>
+          <div class="text-xs font-semibold text-muted"><span class="lg:hidden">Floor: </span>{{ currency((afa.base_price_minor || 0) / 100) }}</div>
+          <div>
+            <label class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-muted">₵</span>
+              <input v-model="afaDraft.price" type="number" min="0" step="0.01" inputmode="decimal" :class="['clay-well w-full rounded-xl bg-bg px-3 py-2 text-sm font-semibold text-brand-dark outline-none', afaBelowFloor ? 'ring-2 ring-red-300' : '']" placeholder="0.00" />
+            </label>
+            <p v-if="afaBelowFloor" class="mt-1 text-[10px] font-semibold text-red-500">Minimum {{ currency((afa.base_price_minor || 0) / 100) }}</p>
+          </div>
+          <div class="text-sm font-bold" :class="(afaProfit || 0) > 0 ? 'text-emerald-600' : 'text-muted'">{{ afaProfit === null ? '—' : currency(afaProfit / 100) }}</div>
+          <div class="flex items-center justify-between gap-2 lg:justify-end">
+            <button type="button" class="rounded-lg px-2 py-1 text-[11px] font-bold transition" :class="afaDraft.active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'" @click="afaDraft.active = !afaDraft.active">{{ afaDraft.active ? 'On sale' : 'Hidden' }}</button>
+            <button type="button" :disabled="afaDraft.saving" class="clay-btn rounded-xl bg-gradient-to-r from-brand to-brand-dark px-4 py-2 text-xs font-extrabold text-white transition disabled:opacity-60" @click="saveAfa">{{ afaDraft.saving ? 'Saving…' : 'Save' }}</button>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="!withBase.length && !afa" class="clay rounded-3xl bg-surface py-14 text-center">
         <p class="font-heading text-base font-bold text-brand-dark/70">No bundles are open to shops yet</p>
         <p class="mt-1 text-sm text-muted">We will show them here as soon as they are available.</p>
       </div>

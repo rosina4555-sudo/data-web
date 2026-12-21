@@ -22,6 +22,7 @@ const props = defineProps({
 
 const store = ref(null)
 const catalog = ref([])
+const afa = ref(null)
 const loading = ref(true)
 const error = ref('')
 
@@ -38,6 +39,8 @@ const networks = computed(() => {
 
   return [...groups.values()]
 })
+const firstNetworks = computed(() => networks.value.slice(0, 2))
+const restNetworks = computed(() => networks.value.slice(2))
 
 // Brand card look for each network, matching the official brand colours.
 const NETWORK_CARDS = {
@@ -109,12 +112,14 @@ const load = async () => {
   error.value = ''
 
   try {
-    const [profile, packages] = await Promise.all([
+    const [profile, packages, afaRes] = await Promise.all([
       storefrontApi.get(props.slug),
       storefrontApi.packages(props.slug),
+      storefrontApi.afa(props.slug).catch(() => null),
     ])
     store.value = profile.store
     catalog.value = packages.packages || []
+    afa.value = afaRes?.data?.available ? afaRes.data : null
   } catch (err) {
     error.value = err?.message || 'This storefront could not be loaded.'
   } finally {
@@ -231,9 +236,9 @@ const share = async () => {
         </section>
 
         <!-- Network list — full-width brand cards, tap to open the listing. -->
-        <section v-if="networks.length" class="mt-3 space-y-2.5 sm:mt-7 sm:space-y-4">
+        <section v-if="networks.length || afa" class="mt-3 space-y-2.5 sm:mt-7 sm:space-y-4">
           <button
-            v-for="network in networks"
+            v-for="network in firstNetworks"
             :key="network.code"
             type="button"
             class="group relative isolate flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left shadow-[0_12px_28px_-16px_rgba(11,46,32,0.45)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-16px_rgba(11,46,32,0.5)] active:translate-y-0 sm:gap-5 sm:rounded-[1.75rem] sm:px-5 sm:py-5"
@@ -284,6 +289,46 @@ const share = async () => {
             >
               <path d="M9 18l6-6-6-6" />
             </svg>
+          </button>
+
+          <button
+            v-if="afa"
+            type="button"
+            class="group relative isolate flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left shadow-[0_12px_28px_-16px_rgba(11,46,32,0.45)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-16px_rgba(11,46,32,0.5)] active:translate-y-0 sm:gap-5 sm:rounded-[1.75rem] sm:px-5 sm:py-5 bg-gradient-to-r from-[#ffe45e] via-[#ffcc00] to-[#ffb000]"
+            @click="window.location.hash = `#/s/${encodeURIComponent(props.slug)}/afa`"
+          >
+            <span class="pointer-events-none absolute -top-1/2 -right-10 -z-10 h-[200%] w-1/2 rotate-[22deg] bg-white/15" aria-hidden="true"></span>
+            <span class="pointer-events-none absolute -bottom-1/2 right-16 -z-10 h-[200%] w-1/4 rotate-[22deg] bg-white/10" aria-hidden="true"></span>
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/20 p-1 sm:h-[4.5rem] sm:w-[4.5rem] sm:rounded-2xl sm:p-1.5">
+              <NetworkLogo fill code="MTN" :size="62" tone="brand" />
+            </span>
+            <span class="h-8 w-px shrink-0 bg-[#17140c]/20 sm:h-11" aria-hidden="true"></span>
+            <span class="min-w-0 flex-1">
+              <span class="font-heading block truncate text-base leading-tight font-bold tracking-tight text-[#17140c] sm:text-xl">MTN AFA</span>
+              <span class="mt-0.5 block text-[11px] font-medium text-[#17140c]/80 sm:mt-1 sm:text-[13px]">Registration • {{ currency((afa.price_minor || 0) / 100) }}</span>
+            </span>
+            <svg class="h-5 w-5 shrink-0 text-[#17140c] transition-transform duration-200 group-hover:translate-x-0.5 sm:h-6 sm:w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
+          </button>
+
+          <button
+            v-for="network in restNetworks"
+            :key="`rest-${network.code}`"
+            type="button"
+            class="group relative isolate flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left shadow-[0_12px_28px_-16px_rgba(11,46,32,0.45)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-16px_rgba(11,46,32,0.5)] active:translate-y-0 sm:gap-5 sm:rounded-[1.75rem] sm:px-5 sm:py-5"
+            :class="cardFor(network).bg"
+            @click="openNetwork(network)"
+          >
+            <span class="pointer-events-none absolute -top-1/2 -right-10 -z-10 h-[200%] w-1/2 rotate-[22deg] bg-white/15" aria-hidden="true"></span>
+            <span class="pointer-events-none absolute -bottom-1/2 right-16 -z-10 h-[200%] w-1/4 rotate-[22deg] bg-white/10" aria-hidden="true"></span>
+            <span class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl p-1 sm:h-[4.5rem] sm:w-[4.5rem] sm:rounded-2xl sm:p-1.5" :class="cardFor(network).tile">
+              <NetworkLogo fill :code="network.code" :size="62" :tone="cardFor(network).tone" />
+            </span>
+            <span class="h-8 w-px shrink-0 sm:h-11" :class="cardFor(network).divider" aria-hidden="true"></span>
+            <span class="min-w-0 flex-1">
+              <span class="font-heading block truncate text-base leading-tight font-bold tracking-tight sm:text-xl" :class="cardFor(network).title">{{ cardFor(network).label }}</span>
+              <span class="mt-0.5 block text-[11px] font-medium sm:mt-1 sm:text-[13px]" :class="cardFor(network).sub">Data • Bundles</span>
+            </span>
+            <svg class="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 sm:h-6 sm:w-6" :class="cardFor(network).chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
           </button>
         </section>
 

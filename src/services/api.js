@@ -201,6 +201,8 @@ export async function request(method, path, body = null, options = {}) {
 export const api = {
   getNetworks: () => request('GET', '/v1/networks'),
   getLastDelivered: () => request('GET', '/v1/orders/last-delivered'),
+  getAfaOffer: () => request('GET', '/v1/afa-offer'),
+  submitAfaRegistration: (payload) => request('POST', '/v1/afa-registrations', payload),
   getPackages: (networkId) => request('GET', `/v1/networks/${networkId}/packages`),
   createOrder: (packageId, phone, idempotencyKey = null) => {
     const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}
@@ -322,6 +324,26 @@ export const adminApi = {
   rejectStoreWithdrawal: (id, reason = '') =>
     request('POST', `/v1/admin/store-withdrawals/${id}/reject`, { reason }),
   retryStoreWithdrawal: (id) => request('POST', `/v1/admin/store-withdrawals/${id}/retry`),
+
+  // MTN AFA registrations
+  getAfaRegistrations: (params = {}) => {
+    const qs = new URLSearchParams(params).toString()
+    return request('GET', `/v1/admin/afa-registrations${qs ? '?' + qs : ''}`)
+  },
+  getAfaRegistration: (id) => request('GET', `/v1/admin/afa-registrations/${id}`),
+  updateAfaRegistration: (id, body) => request('PATCH', `/v1/admin/afa-registrations/${id}`, body),
+  createAfaBatch: (body) => request('POST', '/v1/admin/afa-registrations/batches', body),
+  completeAfaBatch: (code) => request('POST', `/v1/admin/afa-registrations/batches/${encodeURIComponent(code)}/complete`),
+  getAfaBatches: (params = {}) => {
+    const qs = new URLSearchParams(params).toString()
+    return request('GET', `/v1/admin/afa-registrations/batches${qs ? '?' + qs : ''}`)
+  },
+  exportAfaRegistrationsUrl: (params = {}) => {
+    const qs = new URLSearchParams(params).toString()
+    return `${BASE}/v1/admin/afa-registrations/export${qs ? '?' + qs : ''}`
+  },
+  getAfaPricing: () => request('GET', '/v1/admin/afa-pricing'),
+  updateAfaPricing: (body) => request('PUT', '/v1/admin/afa-pricing', body),
 
   // Webhook events
   getWebhookEvents: (params = {}) => {

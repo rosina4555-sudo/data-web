@@ -67,17 +67,7 @@ const loadError = ref('')
 // Replace with the WhatsApp channel link.
 const whatsappChannelUrl = 'https://whatsapp.com/channel/0029VbBhpUMHAdNaa8fED23D'
 
-// Store creation promo popup: shown once per full page load/refresh.
-const storePromoVisible = ref(false)
-const openStorePromo = () => { storePromoVisible.value = true }
-const dismissStorePromo = () => { storePromoVisible.value = false }
-
-
 onMounted(async () => {
-  if (typeof window !== 'undefined' && !window.__dpStorePromoShownThisLoad) {
-    window.__dpStorePromoShownThisLoad = true
-    setTimeout(openStorePromo, 450)
-  }
   try {
     const [res, afaRes] = await Promise.all([
       api.getNetworks(),
@@ -194,64 +184,6 @@ const priceSummary = computed(() => {
         </div>
 
       </section>
-
-      <!-- Store creation promo popup (shows on every home-page load) -->
-      <Transition name="dp-modal">
-        <div
-          v-if="storePromoVisible"
-          class="fixed inset-0 z-[70] flex items-end justify-center bg-brand-dark/45 p-3 sm:items-center sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="store-promo-title"
-          @click.self="dismissStorePromo"
-        >
-          <div class="dp-modal-panel relative w-full max-w-[22rem] overflow-hidden rounded-3xl border border-brand/10 bg-surface shadow-2xl sm:max-w-md">
-            <div class="relative bg-gradient-to-br from-brand-dark via-brand to-accent px-4 py-4 text-white sm:px-6 sm:py-6">
-              <button
-                type="button"
-                aria-label="Close"
-                class="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white transition hover:bg-white/25"
-                @click="dismissStorePromo"
-              >
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-              </button>
-              <p class="text-[10px] font-bold tracking-[0.14em] text-white/75 uppercase">For resellers</p>
-              <h2 id="store-promo-title" class="font-heading mt-2 pr-8 text-xl leading-tight font-bold tracking-tight sm:text-2xl">
-                Create your own DataPadi store
-              </h2>
-              <p class="mt-2 max-w-sm text-[13px] leading-relaxed text-white/85 sm:text-sm">
-                Set your prices, share your link, and earn on every completed order.
-              </p>
-            </div>
-
-            <div class="px-4 py-4 sm:px-6 sm:py-5">
-              <ul class="space-y-2 text-[13px] text-muted">
-                <li class="flex items-start gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand"></span><span>Your own shop link.</span></li>
-                <li class="flex items-start gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand"></span><span>Your own prices and profit.</span></li>
-                <li class="flex items-start gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand"></span><span>Order tracking and withdrawals.</span></li>
-              </ul>
-
-              <div class="mt-4 flex gap-2">
-                <a
-                  href="#/stores"
-                  class="clay-btn-gold inline-flex flex-1 items-center justify-center rounded-xl bg-gradient-to-r from-accent to-accent-dark px-4 py-3 text-sm font-bold text-white transition hover:brightness-110"
-                  @click="dismissStorePromo"
-                >
-                  Create store
-                </a>
-                <button
-                  type="button"
-                  class="rounded-xl px-3 py-3 text-sm font-semibold text-muted transition hover:bg-brand-soft hover:text-brand-dark"
-                  @click="dismissStorePromo"
-                >
-                  Not now
-                </button>
-              </div>
-              <p class="mt-2.5 text-center text-[11px] text-muted">Free to set up.</p>
-            </div>
-          </div>
-        </div>
-      </Transition>
 
       <!-- Loading / error for networks -->
       <section v-if="loading" class="mt-6 sm:mt-10">

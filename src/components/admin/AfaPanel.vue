@@ -11,7 +11,7 @@ const error = ref('')
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })
 const counts = ref({ pending: 0, processing: 0, completed: 0, cancelled: 0, total: 0 })
 const batches = ref([])
-const pricing = ref({ platform_price: '', store_base_price: '', is_active: true })
+const pricing = ref({ platform_price: '', store_base_price: '', partner_price: '', is_active: true })
 const savingPricing = ref(false)
 
 const filters = ref({ status: '', q: '', region: '', batch_code: '', from: '', to: '' })
@@ -41,7 +41,7 @@ const load = async () => {
     rows.value = res.data || []
     meta.value = res.meta || meta.value
     counts.value = res.counts || counts.value
-    if (res.pricing) pricing.value = { platform_price: res.pricing.platform_price ?? '', store_base_price: res.pricing.store_base_price ?? '', is_active: !!res.pricing.is_active }
+    if (res.pricing) pricing.value = { platform_price: res.pricing.platform_price ?? '', store_base_price: res.pricing.store_base_price ?? '', partner_price: res.pricing.partner_price ?? '', is_active: !!res.pricing.is_active }
   } catch (e) {
     error.value = e?.message || 'Could not load AFA registrations.'
   } finally {
@@ -159,12 +159,14 @@ const exportSelected = async () => {
 const savePricing = async () => {
   savingPricing.value = true
   try {
+    const partner = String(pricing.value.partner_price ?? '').trim()
     const res = await adminApi.updateAfaPricing({
       platform_price: String(pricing.value.platform_price),
       store_base_price: String(pricing.value.store_base_price),
+      ...(partner !== '' ? { partner_price: partner } : {}),
       is_active: !!pricing.value.is_active,
     })
-    if (res.data) pricing.value = { platform_price: res.data.platform_price ?? '', store_base_price: res.data.store_base_price ?? '', is_active: !!res.data.is_active }
+    if (res.data) pricing.value = { platform_price: res.data.platform_price ?? '', store_base_price: res.data.store_base_price ?? '', partner_price: res.data.partner_price ?? '', is_active: !!res.data.is_active }
     toast('AFA pricing saved.', 'success')
   } catch (e) {
     toast(e?.message || 'Could not save AFA pricing.', 'error')
@@ -191,14 +193,14 @@ onMounted(() => { load(); loadBatches() })
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 class="font-heading text-sm font-bold text-brand-dark">AFA pricing</h2>
-          <p class="mt-0.5 text-[11px] text-muted">Set the main-platform AFA price and the minimum (base) price for agent stores.</p>
+          <p class="mt-0.5 text-[11px] text-muted">Set the main-platform AFA price, the minimum (base) price for agent stores, and the price for API partners.</p>
         </div>
         <label class="inline-flex items-center gap-2 text-xs font-semibold text-brand-dark">
           <input v-model="pricing.is_active" type="checkbox" class="h-4 w-4 rounded border-brand/20 text-brand" />
           AFA active
         </label>
       </div>
-      <div class="mt-3 grid gap-3 sm:grid-cols-3">
+      <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label class="block">
           <span class="mb-1 block text-[10px] font-bold tracking-widest text-muted uppercase">Platform price (GHS)</span>
           <input v-model="pricing.platform_price" type="number" min="0" step="0.01" class="clay-well w-full rounded-xl bg-bg px-3 py-2 text-sm font-semibold text-brand-dark outline-none" placeholder="0.00" />
@@ -207,6 +209,11 @@ onMounted(() => { load(); loadBatches() })
           <span class="mb-1 block text-[10px] font-bold tracking-widest text-muted uppercase">Store base price (GHS)</span>
           <input v-model="pricing.store_base_price" type="number" min="0" step="0.01" class="clay-well w-full rounded-xl bg-bg px-3 py-2 text-sm font-semibold text-brand-dark outline-none" placeholder="0.00" />
           <span class="mt-1 block text-[10px] text-muted">Agents cannot sell below this.</span>
+        </label>
+        <label class="block">
+          <span class="mb-1 block text-[10px] font-bold tracking-widest text-muted uppercase">Partner price (GHS)</span>
+          <input v-model="pricing.partner_price" type="number" min="0" step="0.01" class="clay-well w-full rounded-xl bg-bg px-3 py-2 text-sm font-semibold text-brand-dark outline-none" placeholder="0.00" />
+          <span class="mt-1 block text-[10px] text-muted">What API partners pay from their wallet. Leave blank to keep the current value.</span>
         </label>
         <div class="flex items-end">
           <button type="button" class="clay-btn rounded-xl bg-gradient-to-r from-brand to-brand-dark px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50" :disabled="savingPricing" @click="savePricing">{{ savingPricing ? 'Saving…' : 'Save AFA pricing' }}</button>
@@ -298,7 +305,11 @@ onMounted(() => { load(); loadBatches() })
           <tbody>
             <tr v-for="r in rows" :key="r.id" class="border-b border-brand/5 align-top hover:bg-brand-soft/30">
               <td class="px-3 py-3"><input type="checkbox" :checked="selected.has(r.id)" @change="toggle(r.id)" /></td>
-              <td class="px-3 py-3 font-mono font-bold text-brand">{{ r.reference }}</td>
+              <td class="px-3 py-3 font-mono font-bold text-brand">
+                {{ r.reference }}
+                <span v-if="r.source === 'partner'" class="mt-1 block font-sans text-[10px] font-semibold text-sky-700">Partner{{ r.tenant_name ? ` · ${r.tenant_name}` : '' }}</span>
+                <span v-else-if="r.source === 'store'" class="mt-1 block font-sans text-[10px] font-semibold text-emerald-700">Store</span>
+              </td>
               <td class="px-3 py-3 font-semibold text-brand-dark">{{ r.full_name }}</td>
               <td class="px-3 py-3 text-muted">{{ r.phone_number }}</td>
               <td class="px-3 py-3 font-mono text-[11px] text-muted">{{ r.ghana_card_number }}</td>

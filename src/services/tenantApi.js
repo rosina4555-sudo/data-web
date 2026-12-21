@@ -204,6 +204,16 @@ export const tenantApi = {
   /* Catalogue — priced for this tenant's tier, not at list price. */
   getNetworks: () => call('GET', '/catalog/networks'),
   getPackages: (networkId) => call('GET', `/catalog/networks/${networkId}/packages`),
+  getAfaOffer: () => call('GET', '/catalog/afa-offer'),
+
+  /* AFA registration (special package) */
+  getAfaRegistrations: (params) => call('GET', `/afa-registrations${qs(params)}`),
+  getAfaRegistration: (ref) => call('GET', `/afa-registrations/${encodeURIComponent(ref)}`),
+  purchaseAfa: (data, idempotencyKey) =>
+    call('POST', '/afa-registrations', data, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+      allow403: true,
+    }),
 
   /* Orders */
   getOrders: (params) => call('GET', `/orders${qs(params)}`),

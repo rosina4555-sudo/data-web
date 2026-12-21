@@ -29,6 +29,7 @@ import Pagination from '../admin/Pagination.vue'
 const ENTRY_META = {
   topup: { label: 'Top-up', cls: 'bg-emerald-50 text-emerald-700' },
   order_debit: { label: 'Order', cls: 'bg-slate-100 text-slate-600' },
+  afa_debit: { label: 'AFA', cls: 'bg-indigo-50 text-indigo-700' },
   order_refund: { label: 'Refund', cls: 'bg-sky-50 text-sky-700' },
   admin_adjustment: { label: 'Adjustment', cls: 'bg-violet-50 text-violet-700' },
   reversal: { label: 'Reversal', cls: 'bg-amber-50 text-amber-700' },

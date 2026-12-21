@@ -38,6 +38,21 @@ const error = ref('')
 const idempotencyKey = ref(newIdempotencyKey())
 const receipt = ref(null)
 
+// AFA registration: a special package priced for partners, not tied to a network.
+const afaOffer = ref(null)
+const afaOpen = ref(false)
+const afaBusy = ref(false)
+const afaKey = ref(newIdempotencyKey())
+const afaReceipt = ref(null)
+const afaForm = ref({
+  full_name: '',
+  phone_number: '',
+  ghana_card_number: '',
+  date_of_birth: '',
+  location: '',
+  region: '',
+})
+
 const availableMinor = computed(() =>
   wallet.value ? Number(wallet.value.available_minor || 0) : null,
 )
@@ -64,9 +79,14 @@ const loadNetworks = async () => {
   loading.value = true
   error.value = ''
   try {
-    const [n, w] = await Promise.all([tenantApi.getNetworks(), tenantApi.getWallet()])
+    const [n, w, afa] = await Promise.all([
+      tenantApi.getNetworks(),
+      tenantApi.getWallet(),
+      tenantApi.getAfaOffer().catch(() => ({ data: null })),
+    ])
     networks.value = n.data
     wallet.value = w.data
+    afaOffer.value = afa?.data?.kind === 'afa' ? afa.data : null
     if (!activeNetwork.value && networks.value.length) {
       await pickNetwork(networks.value[0])
     }
@@ -142,6 +162,50 @@ const buy = async () => {
   }
 }
 
+const afaReady = computed(() => {
+  const f = afaForm.value
+  return ['full_name', 'phone_number', 'ghana_card_number', 'date_of_birth', 'location', 'region'].every(
+    (k) => String(f[k] || '').trim() !== '',
+  )
+})
+
+const buyAfa = async () => {
+  if (paused.value) {
+    toast(CLOSURE.title, 'info')
+    return
+  }
+  if (!afaReady.value || afaBusy.value) {
+    if (!afaReady.value) toast('Fill all the AFA fields', 'error')
+    return
+  }
+
+  afaBusy.value = true
+  try {
+    const res = await tenantApi.purchaseAfa(
+      Object.fromEntries(Object.entries(afaForm.value).map(([k, v]) => [k, String(v).trim()])),
+      afaKey.value,
+    )
+    afaKey.value = newIdempotencyKey()
+    afaReceipt.value = { ...res.data, pricing: res.pricing, wallet: res.wallet }
+    afaOpen.value = false
+    afaForm.value = {
+      full_name: '',
+      phone_number: '',
+      ghana_card_number: '',
+      date_of_birth: '',
+      location: '',
+      region: '',
+    }
+    wallet.value = (await tenantApi.getWallet()).data
+    toast(`AFA registration submitted (${res.data.reference})`, 'success')
+  } catch (err) {
+    const msg = err?.message || 'AFA registration failed.'
+    toast(msg, 'error')
+  } finally {
+    afaBusy.value = false
+  }
+}
+
 onMounted(loadNetworks)
 </script>
 
@@ -173,6 +237,80 @@ onMounted(loadNetworks)
     <p v-if="loading" class="clay rounded-2xl bg-surface py-10 text-center text-xs text-muted">Loading catalogue…</p>
 
     <template v-else-if="networks.length">
+      <!-- Special package: AFA registration, priced for partners and fulfilled by the platform. -->
+      <div v-if="afaOffer" class="clay rounded-2xl bg-surface p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="text-[10px] font-extrabold tracking-widest text-muted uppercase">Special package</p>
+            <h2 class="mt-1 font-heading text-sm font-bold tracking-tight text-brand-dark">MTN AFA Registration</h2>
+            <p class="mt-0.5 text-xs text-muted">
+              <template v-if="afaOffer.available">
+                Paid from your wallet at {{ currency(Number(afaOffer.price)) }} per registration. Processed by our team.
+              </template>
+              <template v-else>Not available right now.</template>
+            </p>
+          </div>
+          <button
+            v-if="afaOffer.available"
+            type="button"
+            class="rounded-2xl bg-gradient-to-r from-brand to-brand-dark px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-brand/25 transition hover:opacity-95 disabled:opacity-50"
+            :disabled="paused"
+            @click="afaOpen = !afaOpen"
+          >
+            {{ afaOpen ? 'Close' : `Register · ${currency(Number(afaOffer.price))}` }}
+          </button>
+        </div>
+
+        <div v-if="afaOpen" class="mt-4 border-t border-brand/10 pt-4">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="block">
+              <span class="mb-1 block text-xs font-bold text-brand-dark/70">Full name</span>
+              <input v-model="afaForm.full_name" type="text" placeholder="As on Ghana card" class="clay-well w-full rounded-xl bg-bg px-3 py-2.5 text-sm font-medium outline-none" />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-xs font-bold text-brand-dark/70">Phone number</span>
+              <input v-model="afaForm.phone_number" inputmode="tel" placeholder="024 000 0000" class="clay-well w-full rounded-xl bg-bg px-3 py-2.5 text-sm font-medium outline-none" />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-xs font-bold text-brand-dark/70">Ghana card number</span>
+              <input v-model="afaForm.ghana_card_number" type="text" placeholder="GHA-000000000-0" class="clay-well w-full rounded-xl bg-bg px-3 py-2.5 text-sm font-medium outline-none" />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-xs font-bold text-brand-dark/70">Date of birth</span>
+              <input v-model="afaForm.date_of_birth" type="date" class="clay-well w-full rounded-xl bg-bg px-3 py-2.5 text-sm font-medium outline-none" />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-xs font-bold text-brand-dark/70">Location / town</span>
+              <input v-model="afaForm.location" type="text" placeholder="Accra" class="clay-well w-full rounded-xl bg-bg px-3 py-2.5 text-sm font-medium outline-none" />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-xs font-bold text-brand-dark/70">Region</span>
+              <input v-model="afaForm.region" type="text" placeholder="Greater Accra" class="clay-well w-full rounded-xl bg-bg px-3 py-2.5 text-sm font-medium outline-none" />
+            </label>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-[11px] text-muted">Charged from your wallet when submitted.</p>
+            <button
+              type="button"
+              :disabled="!afaReady || afaBusy || paused"
+              class="rounded-2xl bg-gradient-to-r from-brand to-brand-dark px-6 py-3 text-sm font-bold text-white shadow-md shadow-brand/25 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+              @click="buyAfa"
+            >
+              {{ afaBusy ? 'Submitting…' : `Pay ${currency(Number(afaOffer.price))}` }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="afaReceipt" class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3">
+          <p class="text-[10px] font-extrabold tracking-widest text-emerald-700 uppercase">AFA registration submitted</p>
+          <p class="mt-1 font-mono text-xs font-emerald-800">{{ afaReceipt.reference }}</p>
+          <p class="mt-1 text-xs text-emerald-800">
+            {{ afaReceipt.full_name }} · {{ afaReceipt.phone_number }} · {{ afaReceipt.status }}
+            <template v-if="afaReceipt.wallet"> · wallet left {{ afaReceipt.wallet.balance }}</template>
+          </p>
+        </div>
+      </div>
+
       <!-- Networks: chips, because there are three of them and a dropdown for
            three choices costs a tap without saving a pixel. -->
       <div class="flex flex-wrap gap-2">

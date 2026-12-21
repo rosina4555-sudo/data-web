@@ -17,7 +17,13 @@ import { tenantApi } from '../../services/tenantApi'
 import { toast } from '../../services/toast'
 import { money, newIdempotencyKey } from '../../utils/partners'
 import { currency } from '../../utils/format'
-import { isValidGhanaPhone, normalizePhone, networkForPrefix } from '../../utils/phone'
+import {
+  isValidGhanaPhone,
+  normalizePhone,
+  networkForPrefix,
+  networkLabel,
+  normalizeNetworkCode,
+} from '../../utils/phone'
 import LoadError from '../LoadError.vue'
 import { siteClosed, CLOSURE } from '../../services/closure'
 
@@ -66,11 +72,29 @@ const shortByMinor = computed(() =>
 // Purchases are paused for as long as the shop is closed, dealers included.
 const paused = computed(() => siteClosed.value)
 
+const phoneValid = computed(() => isValidGhanaPhone(normalizePhone(phone.value.trim())))
+const detectedNetwork = computed(() => networkForPrefix(phone.value.trim()))
+const activeNetworkMatches = computed(
+  () =>
+    !!detectedNetwork.value &&
+    !!activeNetwork.value &&
+    detectedNetwork.value === normalizeNetworkCode(activeNetwork.value.code),
+)
+const phoneStatus = computed(() => {
+  if (phone.value.trim().length < 4) return ''
+  if (!phoneValid.value) return 'That is not a valid 10-digit Ghanaian number.'
+  if (!detectedNetwork.value) return 'That is not a recognised Ghana mobile number.'
+  if (!activeNetworkMatches.value) {
+    return `This is a ${networkLabel(detectedNetwork.value)} number. Pick ${networkLabel(detectedNetwork.value)} to buy data for it.`
+  }
+  return `${networkLabel(detectedNetwork.value)} number — matches ${activeNetwork.value?.name || activeNetwork.value?.code}.`
+})
 const canBuy = computed(
   () =>
     !paused.value &&
     selected.value &&
-    isValidGhanaPhone(phone.value.trim()) &&
+    phoneValid.value &&
+    activeNetworkMatches.value &&
     !purchasing.value &&
     shortByMinor.value === 0,
 )
@@ -129,7 +153,8 @@ const buy = async () => {
   }
 
   if (!canBuy.value) {
-    if (!isValidGhanaPhone(phone.value.trim())) toast('Enter a valid Ghanaian number', 'error')
+    if (!phoneValid.value) toast('Enter a valid Ghanaian number', 'error')
+    else if (!activeNetworkMatches.value) toast(phoneStatus.value || 'Enter a number for the selected network', 'error')
     else if (shortByMinor.value > 0) toast('Your available balance is short for this package', 'error')
     return
   }
@@ -367,13 +392,8 @@ onMounted(loadNetworks)
                 placeholder="024 000 0000"
                 class="clay-well w-full rounded-2xl bg-bg px-4 py-3 text-sm font-medium outline-none placeholder:text-muted/40"
               />
-              <span class="mt-1 block text-[11px] text-muted">
-                <template v-if="phone.trim().length >= 4">
-                  <span v-if="isValidGhanaPhone(phone.trim())">
-                    {{ networkForPrefix(normalizePhone(phone.trim())) || 'Ghanaian' }} number
-                  </span>
-                  <span v-else class="text-amber-600">That is not a valid 10-digit Ghanaian number</span>
-                </template>
+              <span class="mt-1 block text-[11px]" :class="!phoneStatus ? 'text-muted' : activeNetworkMatches ? 'text-brand' : 'text-amber-600'">
+                <template v-if="phoneStatus">{{ phoneStatus }}</template>
                 <template v-else>Local format, e.g. 024 000 0000</template>
               </span>
             </label>

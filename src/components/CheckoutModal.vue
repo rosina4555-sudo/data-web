@@ -3,7 +3,14 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { api } from '../services/api'
 import { openPaystack } from '../services/payment'
 import { currency } from '../utils/format'
-import { isValidGhanaPhone, networkForPrefix, normalizePhone, phoneHint } from '../utils/phone'
+import {
+  isValidGhanaPhone,
+  networkForPrefix,
+  networkLabel,
+  normalizeNetworkCode,
+  normalizePhone,
+  phoneHint,
+} from '../utils/phone'
 import { toast } from '../services/toast'
 import StatusPill from './StatusPill.vue'
 import Logo from './Logo.vue'
@@ -28,26 +35,35 @@ const error = ref('')
 const verifying = ref(false) // popup finished, polling order status
 
 const amount = computed(() => Number(props.pkg.sell_price || 0))
-const networkGood = computed(() => {
-  const net = networkForPrefix(phoneHint(phone.value))
-  if (!net) return null
-  return net
-})
-
-const phoneValid = computed(() => isValidGhanaPhone(normalizePhone(phone.value)))
+const normalizedPhone = computed(() => normalizePhone(phone.value))
+const detectedNetwork = computed(() => networkForPrefix(normalizedPhone.value))
+const expectedNetwork = computed(() => normalizeNetworkCode(props.network.code))
+const phoneValid = computed(() => isValidGhanaPhone(normalizedPhone.value) && !!detectedNetwork.value)
+const networkMatches = computed(
+  () => !!detectedNetwork.value && detectedNetwork.value === expectedNetwork.value,
+)
 // Last line of defence for the closure: even if this modal is somehow open
 // (an old tab, a console path), no order may be created from it.
 const paused = computed(() => siteClosed.value)
 const canBuy = computed(
-  () => !paused.value && phoneValid.value && ['form'].includes(step.value),
+  () =>
+    !paused.value &&
+    phoneValid.value &&
+    networkMatches.value &&
+    ['form'].includes(step.value),
 )
 const networkMatchHint = computed(() => {
-  if (!phoneHint(phone.value) || !networkForPrefix(phoneHint(phone.value))) return null
-  const net = networkForPrefix(phoneHint(phone.value))
-  if (net !== props.network.code) {
-    return `This number looks like ${net}. You picked ${props.network.code}.`
+  if (!phone.value.trim()) return null
+  if (!isValidGhanaPhone(normalizedPhone.value)) {
+    return 'Enter a 10-digit Ghana number, e.g. 024 000 0000.'
   }
-  return `This number matches ${props.network.code}.`
+  if (!detectedNetwork.value) {
+    return 'This is not a recognised Ghana mobile number.'
+  }
+  if (!networkMatches.value) {
+    return `This is a ${networkLabel(detectedNetwork.value)} number. You are buying ${networkLabel(expectedNetwork.value)} data.`
+  }
+  return `This ${networkLabel(expectedNetwork.value)} number matches this bundle.`
 })
 
 let pollTimer = null
@@ -221,12 +237,12 @@ onMounted(() => {
                 maxlength="13"
                 placeholder="024 000 0000"
                 class="w-full rounded-2xl border border-brand/15 bg-bg px-4 py-3 text-base font-semibold text-brand-dark outline-none transition placeholder:text-muted/40 focus:border-brand/40 focus:bg-surface"
-                @input="phone = phoneHint(phone)"
+                @input="phone = phoneHint(phone).slice(0, 10)"
               />
               <span
-                v-if="phoneHint(phone)"
+                v-if="networkMatchHint"
                 class="mt-1.5 block text-[11px] font-semibold"
-                :class="networkGood === network.code ? 'text-brand' : phoneValid ? 'text-red-500' : 'text-muted'"
+                :class="networkMatches ? 'text-brand' : 'text-red-500'"
               >
                 {{ networkMatchHint }}
               </span>

@@ -133,6 +133,10 @@ const openNetwork = (network) => {
   window.location.hash = `#/s/${encodeURIComponent(props.slug)}/${encodeURIComponent(network.code)}`
 }
 
+const openAfa = () => {
+  window.location.hash = `#/s/${encodeURIComponent(props.slug)}/afa`
+}
+
 const share = async () => {
   const url = `${window.location.origin}${window.location.pathname}#/s/${props.slug}`
   try {
@@ -295,7 +299,7 @@ const share = async () => {
             v-if="afa"
             type="button"
             class="group relative isolate flex w-full items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 text-left shadow-[0_12px_28px_-16px_rgba(11,46,32,0.45)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-16px_rgba(11,46,32,0.5)] active:translate-y-0 sm:gap-5 sm:rounded-[1.75rem] sm:px-5 sm:py-5 bg-gradient-to-r from-[#ffe45e] via-[#ffcc00] to-[#ffb000]"
-            @click="window.location.hash = `#/s/${encodeURIComponent(props.slug)}/afa`"
+            @click="openAfa"
           >
             <span class="pointer-events-none absolute -top-1/2 -right-10 -z-10 h-[200%] w-1/2 rotate-[22deg] bg-white/15" aria-hidden="true"></span>
             <span class="pointer-events-none absolute -bottom-1/2 right-16 -z-10 h-[200%] w-1/4 rotate-[22deg] bg-white/10" aria-hidden="true"></span>

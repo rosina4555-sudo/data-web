@@ -108,6 +108,7 @@ const openNetwork = (network) => {
 const openAfa = () => {
   window.location.hash = '#/afa'
 }
+const reloadPage = () => window.location.reload()
 const showAfa = computed(() => !!afaOffer.value && (!searchQuery.value.trim() || 'mtn afa registration'.includes(searchQuery.value.trim().toLowerCase())))
 const firstNetworks = computed(() => filteredNetworks.value.slice(0, 2))
 const restNetworks = computed(() => filteredNetworks.value.slice(2))
@@ -196,7 +197,7 @@ const priceSummary = computed(() => {
         <div class="clay flex flex-col items-center justify-center rounded-3xl border border-brand/10 bg-surface py-12 text-center">
           <p class="font-heading text-base font-bold text-red-600">Could not load bundles</p>
           <p class="mt-1 text-sm text-muted">{{ loadError }}</p>
-          <button type="button" class="mt-3 rounded-xl bg-red-50 px-4 py-2 text-xs font-bold text-red-600 transition hover:bg-red-100" @click="window.location.reload()">Retry</button>
+          <button type="button" class="mt-3 rounded-xl bg-red-50 px-4 py-2 text-xs font-bold text-red-600 transition hover:bg-red-100" @click="reloadPage">Retry</button>
         </div>
       </section>
 

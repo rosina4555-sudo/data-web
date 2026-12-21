@@ -438,8 +438,8 @@ const ov = computed(() => overview.value || {})
                   <span v-if="p.supervised" class="rounded bg-rose-50 px-1.5 py-0.5 font-bold text-rose-600">{{ p.supervised }} review</span>
                   <span class="rounded bg-slate-100 px-1.5 py-0.5 font-bold text-slate-500">{{ p.pending }} pending</span>
                 </div>
-                <p v-if="hasWallet" class="mt-1 text-[10px] font-bold" :class="walletOf(p.id)?.error ? 'text-red-500' : 'text-emerald-700'">
-                  Wallet {{ walletOf(p.id)?.error ? '— unavailable' : currency(walletOf(p.id).balance) + ' ' + (walletOf(p.id).currency || '') }}
+                <p v-if="walletOf(p.id)" class="mt-1 text-[10px] font-bold" :class="walletOf(p.id)?.error ? 'text-red-500' : 'text-emerald-700'">
+                  Wallet {{ walletOf(p.id)?.error ? '— unavailable' : currency(walletOf(p.id)?.balance) + ' ' + (walletOf(p.id)?.currency || '') }}
                 </p>
               </div>
             </li>

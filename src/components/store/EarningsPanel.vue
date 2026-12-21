@@ -8,6 +8,8 @@ import Pagination from '../admin/Pagination.vue'
 const TYPE_LABEL = {
   order_profit: 'Order profit',
   order_profit_reversal: 'Refund reversal',
+  afa_profit: 'AFA registration profit',
+  afa_profit_reversal: 'AFA profit reversed',
   withdrawal_hold: 'Withdrawal',
   withdrawal_release: 'Withdrawal returned',
   admin_adjustment: 'Adjustment',

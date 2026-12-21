@@ -203,6 +203,8 @@ export const api = {
   getLastDelivered: () => request('GET', '/v1/orders/last-delivered'),
   getAfaOffer: () => request('GET', '/v1/afa-offer'),
   submitAfaRegistration: (payload) => request('POST', '/v1/afa-registrations', payload),
+  initAfaPayment: (ref, email = null) => request('POST', `/v1/afa-registrations/${encodeURIComponent(ref)}/init`, { email }),
+  getAfaRegistration: (ref) => request('GET', `/v1/afa-registrations/${encodeURIComponent(ref)}`),
   getPackages: (networkId) => request('GET', `/v1/networks/${networkId}/packages`),
   createOrder: (packageId, phone, idempotencyKey = null) => {
     const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}

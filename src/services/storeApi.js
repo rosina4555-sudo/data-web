@@ -90,6 +90,12 @@ export const storefrontApi = {
     request('GET', `/v1/storefronts/${encodeURIComponent(slug)}/afa`, null, {
       allow401: true,
     }),
+  createAfa: (slug, payload) =>
+    request('POST', `/v1/storefronts/${encodeURIComponent(slug)}/afa-registrations`, payload, { allow401: true }),
+  initAfaPayment: (slug, ref, email = null) =>
+    request('POST', `/v1/storefronts/${encodeURIComponent(slug)}/afa-registrations/${encodeURIComponent(ref)}/init`, { email }, { allow401: true }),
+  getAfaRegistration: (slug, ref) =>
+    request('GET', `/v1/storefronts/${encodeURIComponent(slug)}/afa-registrations/${encodeURIComponent(ref)}`, null, { allow401: true }),
   createOrder: (slug, packageId, phone, idempotencyKey = null) => {
     const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}
     return request(

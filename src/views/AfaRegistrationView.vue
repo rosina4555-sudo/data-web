@@ -1,7 +1,8 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { api } from '../services/api'
 import { storefrontApi } from '../services/storeApi'
+import { openPaystack } from '../services/payment'
 import { currencyGH } from '../utils/format'
 import { toast } from '../services/toast'
 import NetworkLogo from '../components/NetworkLogo.vue'
@@ -18,7 +19,9 @@ const error = ref('')
 const offer = ref(null)
 const store = ref(null)
 const submitting = ref(false)
+const paying = ref(false)
 const done = ref(null)
+const pendingRef = ref('')
 
 const form = ref({
   full_name: '',
@@ -27,9 +30,16 @@ const form = ref({
   date_of_birth: '',
   location: '',
   region: '',
+  email: '',
 })
 
 const isStore = computed(() => !!props.slug)
+
+const GHANA_REGIONS = [
+  'Ahafo', 'Ashanti', 'Bono', 'Bono East', 'Central', 'Eastern', 'Greater Accra',
+  'North East', 'Northern', 'Oti', 'Savannah', 'Upper East', 'Upper West', 'Volta',
+  'Western', 'Western North',
+]
 
 const load = async () => {
   loading.value = true
@@ -61,20 +71,84 @@ const goBack = () => {
   window.location.hash = isStore.value ? `#/s/${encodeURIComponent(props.slug)}` : '#/'
 }
 
+const pollPaid = async (ref) => {
+  for (let i = 0; i < 15; i++) {
+    await new Promise((r) => setTimeout(r, 2000))
+    try {
+      const res = isStore.value
+        ? await storefrontApi.getAfaRegistration(props.slug, ref)
+        : await api.getAfaRegistration(ref)
+      if (res?.data?.payment_status === 'paid') return res.data
+    } catch (_) { /* keep polling */ }
+  }
+  return null
+}
+
+const startPayment = async (ref) => {
+  paying.value = true
+  try {
+    const initRes = isStore.value
+      ? await storefrontApi.initAfaPayment(props.slug, ref, form.value.email || null)
+      : await api.initAfaPayment(ref, form.value.email || null)
+
+    if (initRes?.payment?.status === 'paid' || initRes?.data?.payment_status === 'paid') {
+      done.value = initRes.data || { reference: ref }
+      toast('Payment confirmed. Registration submitted.', 'success')
+      return
+    }
+
+    const accessCode = initRes?.payment?.access_code
+    if (!accessCode) throw new Error('Payment could not be started. Please try again.')
+
+    await openPaystack({
+      accessCode,
+      onClose: () => {},
+    })
+
+    const paid = await pollPaid(ref)
+    if (paid) {
+      done.value = paid
+      toast('Payment confirmed. Registration submitted.', 'success')
+    } else {
+      toast('Payment received check in progress. If you were charged, use the reference to confirm.', 'warning')
+      // show reference so user is not stuck
+      done.value = { reference: ref, payment_status: 'pending_confirmation' }
+    }
+  } finally {
+    paying.value = false
+  }
+}
+
 const submit = async () => {
-  if (submitting.value) return
+  if (submitting.value || paying.value) return
   const f = form.value
-  if (!f.full_name || !f.phone_number || !f.ghana_card_number || !f.date_of_birth || !f.location || !f.region) {
-    toast('Please fill all fields.', 'error')
+  if (!f.full_name || !f.phone_number || !f.ghana_card_number || !f.date_of_birth || !f.location || !f.region || !f.email) {
+    toast('Please fill all fields, including email for payment receipt.', 'error')
     return
   }
   submitting.value = true
   try {
-    const res = await api.submitAfaRegistration({ ...f })
-    done.value = res.data || { reference: 'submitted' }
-    toast('AFA registration submitted.', 'success')
+    const payload = {
+      full_name: f.full_name,
+      phone_number: f.phone_number,
+      ghana_card_number: f.ghana_card_number,
+      date_of_birth: f.date_of_birth,
+      location: f.location,
+      region: f.region,
+    }
+    const res = isStore.value
+      ? await storefrontApi.createAfa(props.slug, payload)
+      : await api.submitAfaRegistration(payload)
+    const ref = res?.data?.reference
+    if (!ref) throw new Error('Registration could not be created.')
+    pendingRef.value = ref
+    await startPayment(ref)
   } catch (e) {
-    toast(e?.message || 'Could not submit registration.', 'error')
+    if (e?.message !== 'Payment cancelled') {
+      toast(e?.message || 'Could not complete registration.', 'error')
+    } else {
+      toast('Payment cancelled. Your registration is saved; you can pay to complete it.', 'warning')
+    }
   } finally {
     submitting.value = false
   }
@@ -130,17 +204,18 @@ const submit = async () => {
             <div class="clay overflow-hidden rounded-t-3xl bg-surface">
               <div class="border-b border-brand/10 px-5 py-4">
                 <h2 class="font-heading text-base font-bold text-brand-dark">Registration details</h2>
-                <p class="text-[11px] font-medium text-muted">Fill in your details below. Your AFA registration is processed within 3 working days.</p>
+                <p class="text-[11px] font-medium text-muted">Fill in your details and pay the registration fee to complete your AFA submission. Your registration is processed within 3 working days after payment.</p>
                 <p class="mt-2 inline-flex rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 sm:hidden">Price: {{ currencyGH((offer.price_minor || 0) / 100) }}</p>
               </div>
 
               <div v-if="done" class="px-5 py-10 text-center">
-                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                  <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full" :class="done.payment_status === 'paid' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'">
+                  <svg v-if="done.payment_status === 'paid'" class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                  <svg v-else class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
                 </div>
-                <h3 class="mt-4 font-heading text-lg font-bold text-brand-dark">Registration submitted</h3>
+                <h3 class="mt-4 font-heading text-lg font-bold text-brand-dark">{{ done.payment_status === 'paid' ? 'Registration submitted' : 'Payment confirmation pending' }}</h3>
                 <p class="mt-1 text-sm text-muted">Reference: <span class="font-semibold text-brand-dark">{{ done.reference }}</span></p>
-                <p class="mt-2 text-xs text-muted">We’ll process your registration within 3 working days.</p>
+                <p class="mt-2 text-xs text-muted">{{ done.payment_status === 'paid' ? 'Payment confirmed. We’ll process your registration within 3 working days.' : 'If you completed payment, confirmation may take a moment. Keep your reference.' }}</p>
                 <button type="button" class="clay-btn mt-5 rounded-xl bg-gradient-to-r from-brand to-brand-dark px-4 py-2.5 text-xs font-bold text-white" @click="goBack">Back to shop</button>
               </div>
 
@@ -164,25 +239,33 @@ const submit = async () => {
                   </label>
                   <label class="block">
                     <span class="text-xs font-bold text-brand-dark">Region</span>
-                    <input v-model="form.region" type="text" required maxlength="80" class="clay-well mt-1 w-full rounded-xl bg-bg px-3.5 py-3 text-sm outline-none" placeholder="e.g. Ashanti" />
+                    <select v-model="form.region" required class="clay-well mt-1 w-full rounded-xl bg-bg px-3.5 py-3 text-sm outline-none">
+                      <option value="" disabled>Select region</option>
+                      <option v-for="r in GHANA_REGIONS" :key="r" :value="r">{{ r }}</option>
+                    </select>
                   </label>
                 </div>
                 <label class="block">
                   <span class="text-xs font-bold text-brand-dark">Location / Town</span>
                   <input v-model="form.location" type="text" required maxlength="120" class="clay-well mt-1 w-full rounded-xl bg-bg px-3.5 py-3 text-sm outline-none" placeholder="Your town or location" />
                 </label>
+                <label class="block">
+                  <span class="text-xs font-bold text-brand-dark">Email address (for payment receipt)</span>
+                  <input v-model="form.email" type="email" required maxlength="120" class="clay-well mt-1 w-full rounded-xl bg-bg px-3.5 py-3 text-sm outline-none" placeholder="you@example.com" />
+                </label>
 
                 <div class="flex items-center justify-between gap-3 rounded-2xl bg-brand-soft/50 px-4 py-3">
                   <div>
                     <p class="text-xs font-bold text-brand-dark">AFA registration fee</p>
-                    <p class="text-[11px] text-muted">We’ll confirm and process your registration within 3 working days.</p>
+                    <p class="text-[11px] text-muted">Payment is required before submission is completed.</p>
                   </div>
                   <p class="font-heading text-lg font-bold text-brand-dark">{{ currencyGH((offer.price_minor || 0) / 100) }}</p>
                 </div>
 
-                <button type="submit" :disabled="submitting" class="clay-btn w-full rounded-2xl bg-gradient-to-r from-[#ffcc00] to-[#ffb000] px-5 py-3.5 text-sm font-extrabold text-[#17140c] transition disabled:opacity-60">
-                  {{ submitting ? 'Submitting…' : 'Submit AFA registration' }}
+                <button type="submit" :disabled="submitting || paying" class="clay-btn w-full rounded-2xl bg-gradient-to-r from-[#ffcc00] to-[#ffb000] px-5 py-3.5 text-sm font-extrabold text-[#17140c] transition disabled:opacity-60">
+                  {{ (submitting || paying) ? 'Processing payment…' : `Pay ${currencyGH((offer.price_minor || 0) / 100)} & submit` }}
                 </button>
+                <p v-if="pendingRef" class="text-center text-[11px] text-muted">Reference: <span class="font-semibold">{{ pendingRef }}</span></p>
               </form>
             </div>
 

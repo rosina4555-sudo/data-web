@@ -13,6 +13,7 @@ import StorefrontView from './views/StorefrontView.vue'
 import StorefrontNetworkView from './views/StorefrontNetworkView.vue'
 import AfaRegistrationView from './views/AfaRegistrationView.vue'
 import StoreLogin from './views/StoreLogin.vue'
+import StoreGuideView from './views/StoreGuideView.vue'
 import StoreView from './views/StoreView.vue'
 import ClosedView from './views/ClosedView.vue'
 import ToastHost from './components/ToastHost.vue'
@@ -164,6 +165,7 @@ const isStorefrontAfa = computed(() => !!storefrontAfaMatch.value)
 const isStorefront = computed(() => !!storefrontMatch.value && !isStorefrontAfa.value)
 const storefrontSlug = computed(() => storefrontMatch.value?.[1] || '')
 const storefrontNetwork = computed(() => storefrontMatch.value?.[2] || '')
+const isStoreGuide = computed(() => hash.value === '#/store-guide' || hash.value.startsWith('#/store-guide?'))
 const isStoresHub = computed(() => hash.value.startsWith('#/stores'))
 const isStoresLogin = computed(() => isStoresHub.value && !storeAuthed.value)
 const isStoresDashboard = computed(() => isStoresHub.value && storeAuthed.value)
@@ -193,6 +195,7 @@ const knownHash = computed(
     isAdminHub.value ||
     isPartnersHub.value ||
     isStoresHub.value ||
+    isStoreGuide.value ||
     isStorefront.value ||
     isAfa.value ||
     isStorefrontAfa.value,
@@ -241,6 +244,7 @@ const onStoreAuthenticated = () => {
       :network-code="storefrontNetwork"
     />
     <StorefrontView v-else-if="isStorefront" :slug="storefrontSlug" />
+    <StoreGuideView v-else-if="isStoreGuide" />
     <StoreLogin v-else-if="isStoresLogin" @authenticated="onStoreAuthenticated" />
     <StoreView v-else-if="isStoresDashboard" :initial-tab="hashParams.get('tab') || ''" :focus-order-id="hashParams.get('order') || ''" />
     <AdminLogin v-else-if="isLogin" @authenticated="onAuthenticated" />

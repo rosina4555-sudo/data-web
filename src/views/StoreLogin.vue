@@ -94,6 +94,16 @@ const submit = async () => {
       <p class="text-xs font-semibold tracking-widest text-muted uppercase">Seller console</p>
     </div>
 
+    <a
+      href="#/store-guide"
+      class="clay mb-5 flex w-full max-w-sm items-center justify-center gap-2.5 rounded-2xl border border-brand/15 bg-brand-soft px-4 py-3.5 text-sm font-bold tracking-wide text-brand-dark transition hover:border-brand/30 hover:bg-brand/15 focus-visible:outline-none"
+    >
+      <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+        <svg class="ml-0.5 h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7Z" /></svg>
+      </span>
+      How to set up your store
+    </a>
+
     <form class="clay w-full max-w-sm rounded-3xl bg-surface p-6 sm:p-8" @submit.prevent="submit">
       <p v-if="notice" class="mb-4 rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-700">
         {{ notice }}

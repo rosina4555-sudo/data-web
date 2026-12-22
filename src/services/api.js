@@ -374,5 +374,9 @@ export const adminApi = {
     const qs = new URLSearchParams(params).toString()
     return request('GET', `/v1/admin/analytics/providers${qs ? '?' + qs : ''}`)
   },
+  getProfit: (params = {}) => {
+    const qs = new URLSearchParams(params).toString()
+    return request('GET', `/v1/admin/analytics/profit${qs ? '?' + qs : ''}`)
+  },
 
 }

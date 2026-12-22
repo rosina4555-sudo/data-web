@@ -5,6 +5,7 @@ import { currency } from '../../utils/format'
 import { toast } from '../../services/toast'
 import KpiCard from './KpiCard.vue'
 import BarChart from './BarChart.vue'
+import ProfitCalculator from './ProfitCalculator.vue'
 
 const loading = ref(true)
 const dayInput = (d) => d.toISOString().slice(0, 10)
@@ -350,6 +351,8 @@ const ov = computed(() => overview.value || {})
         <KpiCard label="Orders" :value="ov.orders || 0" :suffix="' · ' + (ov.success_rate ?? 0) + '% ok'" />
         <KpiCard label="Profit" :value="currency(ov.profit)" />
       </div>
+
+      <ProfitCalculator />
 
       <div class="grid gap-4 lg:grid-cols-2 lg:gap-5">
         <!-- Orders/day chart -->

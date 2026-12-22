@@ -16,6 +16,7 @@ import RoutingPanel from '../components/admin/RoutingPanel.vue'
 import WebhooksPanel from '../components/admin/WebhooksPanel.vue'
 import StoresPanel from '../components/admin/StoresPanel.vue'
 import AfaPanel from '../components/admin/AfaPanel.vue'
+import SmsPanel from '../components/admin/SmsPanel.vue'
 
 const props = defineProps({
   initialTab: { type: String, default: '' },
@@ -35,8 +36,9 @@ const tabs = [
   { id: 'webhooks', label: 'Webhooks', icon: 'webhook' },
   { id: 'stores', label: 'Stores', icon: 'store' },
   { id: 'afa', label: 'AFA', icon: 'afa' },
+  { id: 'sms', label: 'SMS', icon: 'sms' },
 ]
-const valid = new Set(['overview','orders','refunds','packages','networks','providers','routing','webhooks','stores','afa'])
+const valid = new Set(['overview','orders','refunds','packages','networks','providers','routing','webhooks','stores','afa','sms'])
 const activeTab = ref(valid.has(props.initialTab) ? props.initialTab : 'overview')
 watch(() => [props.initialTab, props.initialSection, props.focusWithdrawalId], () => {
   if (props.initialTab && valid.has(props.initialTab)) activeTab.value = props.initialTab
@@ -115,6 +117,7 @@ const panels = {
   webhooks: WebhooksPanel,
   stores: StoresPanel,
   afa: AfaPanel,
+  sms: SmsPanel,
 }
 const ActivePanel = computed(() => panels[activeTab.value])
 </script>
@@ -174,6 +177,7 @@ const ActivePanel = computed(() => panels[activeTab.value])
           <svg v-else-if="t.icon === 'store'" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 2.5-4h15L22 7"/><path d="M2 7h20v3a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M4 11.5V21h16v-9.5"/><path d="M9 21v-5h6v5"/></svg>
           <svg v-else-if="t.icon === 'afa'" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <svg v-else-if="t.icon === 'route'" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+          <svg v-else-if="t.icon === 'sms'" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <svg v-else class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
           {{ t.label }}
         </button>

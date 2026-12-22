@@ -379,4 +379,22 @@ export const adminApi = {
     return request('GET', `/v1/admin/analytics/profit${qs ? '?' + qs : ''}`)
   },
 
+  // Admin bulk SMS (BMS)
+  getSmsBalance: () => request('GET', '/v1/admin/sms/balance'),
+  getSmsUsage: (params = {}) => {
+    const qs = new URLSearchParams(params).toString()
+    return request('GET', `/v1/admin/sms/usage${qs ? '?' + qs : ''}`)
+  },
+  getSmsContacts: (params = {}) => {
+    const qs = new URLSearchParams(params).toString()
+    return request('GET', `/v1/admin/sms/contacts${qs ? '?' + qs : ''}`)
+  },
+  sendSms: (body) => request('POST', '/v1/admin/sms/send', body),
+  getSmsMessages: (params = {}) => {
+    const qs = new URLSearchParams(params).toString()
+    return request('GET', `/v1/admin/sms/messages${qs ? '?' + qs : ''}`)
+  },
+  getSmsMessage: (id) => request('GET', `/v1/admin/sms/messages/${id}`),
+  refreshSmsMessage: (id) => request('POST', `/v1/admin/sms/messages/${id}/refresh`),
+
 }

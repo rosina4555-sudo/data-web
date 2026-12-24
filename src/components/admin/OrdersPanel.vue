@@ -176,6 +176,10 @@ onMounted(() => {
                   <span class="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Store</span>
                   <p class="mt-0.5 truncate text-[11px] font-semibold text-brand-dark/80">{{ o.store.name }}</p>
                 </div>
+                <div v-else-if="o.source === 'partner' || o.tenant" class="min-w-0">
+                  <span class="inline-flex rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">Partner</span>
+                  <p v-if="o.tenant" class="mt-0.5 truncate text-[11px] font-semibold text-brand-dark/80">{{ o.tenant.name }}</p>
+                </div>
                 <span v-else class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">Main</span>
               </td>
               <td class="px-4 py-3 text-muted">{{ o.provider || '—' }}</td>
@@ -199,6 +203,10 @@ onMounted(() => {
                   v-if="o.store"
                   class="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700"
                 >{{ o.store.name }}</span>
+                <span
+                  v-else-if="o.source === 'partner' || o.tenant"
+                  class="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700"
+                >Partner{{ o.tenant ? ' · ' + o.tenant.name : '' }}</span>
                 <span v-else class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">Main</span>
               </div>
               <p class="mt-1 truncate font-heading text-sm font-bold text-brand-dark">{{ o.package }}</p>

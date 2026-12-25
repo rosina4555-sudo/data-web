@@ -15,7 +15,8 @@ const props = defineProps({
 const key = computed(() => {
   const c = (props.code || '').toUpperCase()
   if (c === 'AT') return 'AIRTELTIGO'
-  return ['MTN', 'AIRTELTIGO', 'TELECEL', 'EXPRESS'].includes(c) ? c : 'OTHER'
+  if (c === 'EXPRESS') return 'MTN'
+  return ['MTN', 'AIRTELTIGO', 'TELECEL'].includes(c) ? c : 'OTHER'
 })
 
 const short = computed(() => NETWORK_SHORT[props.code] || props.code)
@@ -121,20 +122,6 @@ const fillClass = computed(() => (props.fill ? 'h-full w-full' : 'shrink-0'))
       letter-spacing="-1.5"
       :fill="telecelInk"
     >telecel</text>
-  </svg>
-
-  <!-- Express: lightning bolt -->
-  <svg
-    v-else-if="key === 'EXPRESS'"
-    viewBox="0 0 120 120"
-    :style="boxStyle"
-    aria-label="Express"
-  >
-    <path
-      d="M68 12 28 68h26l-8 40 46-58H64l4-38Z"
-      :fill="tone === 'light' ? '#ffffff' : '#f59e0b'"
-      stroke="none"
-    />
   </svg>
 
   <!-- Unknown network: initials tile -->

@@ -24,6 +24,7 @@ const props = defineProps({
   // identical, so the shop passes its own creator instead of duplicating this
   // modal. Receives (phone, idempotencyKey) and resolves like api.createOrder.
   createOrder: { type: Function, default: null },
+  expressLabel: { type: String, default: '' },
 })
 const emit = defineEmits(['close', 'track'])
 
@@ -192,6 +193,9 @@ onMounted(() => {
         <!-- Header -->
         <div class="flex items-center justify-between border-b border-brand/10 px-5 py-4">
           <div class="flex items-center gap-2.5">
+            <span v-if="expressLabel" class="rounded-full bg-gradient-to-r from-amber-500 to-orange-600 px-2.5 py-1 text-[10px] font-bold tracking-wider text-white uppercase">
+              {{ expressLabel }}
+            </span>
             <span class="rounded-full bg-gradient-to-r from-brand to-accent px-2.5 py-1 text-[10px] font-bold tracking-wider text-white uppercase">
               {{ network.code }}
             </span>

@@ -24,6 +24,7 @@ export const NETWORK_COLORS = {
   AIRTELTIGO: 'from-blue-500 to-indigo-600',
   AT: 'from-blue-500 to-indigo-600',
   TELECEL: 'from-red-500 to-rose-700',
+  EXPRESS: 'from-amber-500 to-orange-600',
   DEFAULT: 'from-brand to-accent',
 }
 
@@ -36,6 +37,7 @@ export const NETWORK_BTN = {
   AIRTELTIGO: { grad: 'from-blue-600 to-indigo-800', glow: 'rgba(37, 99, 235, 0.5)' },
   AT: { grad: 'from-blue-600 to-indigo-800', glow: 'rgba(37, 99, 235, 0.5)' },
   TELECEL: { grad: 'from-red-600 to-rose-800', glow: 'rgba(220, 38, 38, 0.5)' },
+  EXPRESS: { grad: 'from-amber-500 to-orange-700', glow: 'rgba(245, 158, 11, 0.55)' },
   DEFAULT: { grad: 'from-accent to-accent-dark', glow: 'rgba(245, 166, 35, 0.6)' },
 }
 
@@ -45,6 +47,7 @@ export const NETWORK_HEADER = {
   AIRTELTIGO: 'bg-gradient-to-br from-[#2f6bff] to-[#0a2cc4]',
   AT: 'bg-gradient-to-br from-[#2f6bff] to-[#0a2cc4]',
   TELECEL: 'bg-gradient-to-br from-[#ff3b5f] to-[#c0001c]',
+  EXPRESS: 'bg-gradient-to-br from-[#f59e0b] to-[#c2410c]',
   DEFAULT: 'bg-gradient-to-br from-brand to-brand-dark',
 }
 
@@ -54,5 +57,6 @@ export const NETWORK_SHORT = {
   AIRTELTIGO: 'Tigo',
   AT: 'AT',
   TELECEL: 'Telecel',
+  EXPRESS: 'Express',
   DEFAULT: 'Data',
 }

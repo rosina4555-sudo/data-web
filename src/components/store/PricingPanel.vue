@@ -45,8 +45,13 @@ const compareSize = (a, b) => {
 // interleaved by sort_order.
 const groups = computed(() => {
   const byNetwork = new Map()
+  const express = { code: 'EXPRESS', name: 'Express', rows: [] }
 
   for (const row of withBase.value) {
+    if (row.category === 'express') {
+      express.rows.push(row)
+      continue
+    }
     const code = row.network || 'Other'
     if (!byNetwork.has(code)) {
       byNetwork.set(code, { code, name: row.network_name || code, rows: [] })
@@ -54,8 +59,8 @@ const groups = computed(() => {
     byNetwork.get(code).rows.push(row)
   }
 
-  return [...byNetwork.values()]
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+  return [...(express.rows.length ? [express] : []), ...byNetwork.values()]
+    .sort((a, b) => (a.code === 'EXPRESS' ? -1 : b.code === 'EXPRESS' ? 1 : a.name.localeCompare(b.name, undefined, { numeric: true })))
     .map((group) => ({ ...group, rows: group.rows.slice().sort(compareSize) }))
 })
 
@@ -277,7 +282,11 @@ const saveAfa = async () => {
           <div class="grid gap-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto] lg:items-center">
             <div class="min-w-0">
               <p class="truncate font-heading text-sm font-bold text-brand-dark">{{ row.name }}</p>
-              <p class="mt-0.5 text-xs text-muted">{{ row.size_label || '—' }}</p>
+              <p class="mt-0.5 text-xs text-muted">
+                <span v-if="row.category === 'express'" class="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">EXPRESS</span>
+                <span v-else-if="group.code === 'EXPRESS'" class="mr-1.5 rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-extrabold text-brand">{{ row.network }}</span>
+                {{ row.size_label || '—' }}
+              </p>
             </div>
 
             <div class="text-xs font-semibold text-muted">

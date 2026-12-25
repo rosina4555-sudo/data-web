@@ -25,8 +25,11 @@ const loading = ref(true)
 const error = ref('')
 const checkout = ref(null)
 
+const isExpress = computed(() => props.networkCode.toUpperCase() === 'EXPRESS')
+
 const network = computed(() => {
   const code = props.networkCode.toUpperCase()
+  if (code === 'EXPRESS') return { code: 'EXPRESS', name: 'Express' }
   const hit = networks.value.find((n) => (n.code || '').toUpperCase() === code)
   return hit || { code: props.networkCode, name: props.networkCode }
 })
@@ -40,6 +43,7 @@ const pageTitle = computed(() => {
   if (code === 'AIRTELTIGO' || code === 'AT') return 'Tigo Data'
   if (code === 'MTN') return 'MTN Data'
   if (code === 'TELECEL') return 'Telecel Data'
+  if (code === 'EXPRESS') return 'Express Bundles'
   return `${network.value.name} Data`
 })
 
@@ -55,6 +59,11 @@ const load = async () => {
     const res = await api.getNetworks()
     networks.value = res.data || res.networks || []
     const code = props.networkCode.toUpperCase()
+    if (code === 'EXPRESS') {
+      const pkgRes = await api.getExpressPackages()
+      packages.value = pkgRes.data || pkgRes.packages || []
+      return
+    }
     const hit = networks.value.find((n) => (n.code || '').toUpperCase() === code)
     if (!hit) {
       error.value = 'We could not find that network.'
@@ -72,7 +81,10 @@ const load = async () => {
 watch(() => props.networkCode, load, { immediate: true })
 
 const openCheckout = (pkg) => {
-  checkout.value = { network: network.value, pkg }
+  const checkoutNetwork = isExpress.value
+    ? { code: pkg.network?.code || 'MTN', name: pkg.network?.name || 'MTN' }
+    : network.value
+  checkout.value = { network: checkoutNetwork, pkg, expressLabel: isExpress.value ? 'Express' : '' }
   window.dispatchEvent(new CustomEvent('dp:scroll-lock', { detail: true }))
 }
 
@@ -162,7 +174,10 @@ const goTrack = (ref = '') => {
                   >
                     <div class="min-w-0">
                       <p class="font-heading text-lg font-bold text-[#1a1a1a]">{{ pkg.name }}</p>
-                      <p class="mt-0.5 text-xs font-medium text-muted">{{ pkg.validity || 'Non expiry' }}</p>
+                      <p class="mt-0.5 text-xs font-medium text-muted">
+                        <span v-if="isExpress && pkg.network" class="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">{{ pkg.network.code }}</span>
+                        {{ pkg.validity || 'Non expiry' }}
+                      </p>
                     </div>
                     <span class="font-heading shrink-0 text-lg font-bold text-[#1a1a1a] sm:text-xl">
                       {{ currency(pkg.sell_price) }}
@@ -194,6 +209,7 @@ const goTrack = (ref = '') => {
       v-if="checkout"
       :network="checkout.network"
       :pkg="checkout.pkg"
+      :express-label="checkout.expressLabel || ''"
       @close="closeCheckout"
       @track="goTrack"
     />

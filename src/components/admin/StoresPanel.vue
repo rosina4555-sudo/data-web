@@ -460,6 +460,7 @@ onDeactivated(() => {
             <div class="min-w-0">
               <p class="truncate text-sm font-bold text-brand-dark">{{ p.name }}</p>
               <p class="text-[11px] text-muted">
+                <span v-if="p.category === 'express'" class="mr-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">EXPRESS</span>
                 {{ p.network }} · {{ p.size_label || '—' }} · provider {{ p.provider_cost_minor !== null ? currency(p.provider_cost_minor / 100) : '—' }} ·
                 list {{ currency(p.list_price_minor / 100) }}
                 <span v-if="!p.package_is_active" class="ml-1 font-bold text-red-500">(bundle off)</span>

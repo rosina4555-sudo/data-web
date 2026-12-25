@@ -28,9 +28,14 @@ const loading = ref(true)
 const error = ref('')
 const checkout = ref(null)
 
+const isExpress = computed(() => props.networkCode.toUpperCase() === 'EXPRESS')
+
 const network = computed(() => {
+  if (isExpress.value) return { code: 'EXPRESS', name: 'Express' }
   const row = catalog.value.find(
-    (r) => (r.network?.code || '').toUpperCase() === props.networkCode.toUpperCase(),
+    (r) =>
+      (r.category || 'normal') !== 'express' &&
+      (r.network?.code || '').toUpperCase() === props.networkCode.toUpperCase(),
   )
   if (row) return { code: row.network.code, name: row.network.name }
   return { code: props.networkCode, name: props.networkCode }
@@ -49,19 +54,25 @@ const pageTitle = computed(() => {
   if (code === 'AIRTELTIGO' || code === 'AT') return 'Tigo Data'
   if (code === 'MTN') return 'MTN Data'
   if (code === 'TELECEL') return 'Telecel Data'
+  if (code === 'EXPRESS') return 'Express Bundles'
   return `${network.value.name} Data`
 })
 
 const packages = computed(() => {
   const code = props.networkCode.toUpperCase()
   return catalog.value
-    .filter((row) => (row.network?.code || '').toUpperCase() === code)
+    .filter((row) =>
+      code === 'EXPRESS'
+        ? row.category === 'express'
+        : (row.category || 'normal') !== 'express' && (row.network?.code || '').toUpperCase() === code,
+    )
     .map((row) => ({
       id: row.package_id,
       name: row.size_label || row.name,
       fullName: row.name,
       sell_price: Number(row.price_minor || 0) / 100,
       validity: row.validity || 'Non expiry',
+      networkCode: row.network?.code || '',
     }))
 })
 
@@ -99,9 +110,12 @@ const openCheckout = (pkg) => {
   const row = catalog.value.find((item) => item.package_id === pkg.id)
   if (!row) return
   checkout.value = {
-    network: { code: network.value.code, name: network.value.name },
+    network: isExpress.value
+      ? { code: row.network?.code || 'MTN', name: row.network?.name || 'MTN' }
+      : { code: network.value.code, name: network.value.name },
     pkg: { id: pkg.id, name: pkg.fullName || pkg.name, sell_price: pkg.sell_price, size_label: pkg.name },
     row,
+    expressLabel: isExpress.value ? 'Express' : '',
   }
   window.dispatchEvent(new CustomEvent('dp:scroll-lock', { detail: true }))
 }
@@ -206,7 +220,10 @@ const goTrack = (ref = '') => {
                   >
                     <div class="min-w-0">
                       <p class="font-heading text-lg font-bold text-[#1a1a1a]">{{ pkg.name }}</p>
-                      <p class="mt-0.5 text-xs font-medium text-muted">{{ pkg.validity }}</p>
+                      <p class="mt-0.5 text-xs font-medium text-muted">
+                        <span v-if="isExpress && pkg.networkCode" class="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">{{ pkg.networkCode }}</span>
+                        {{ pkg.validity }}
+                      </p>
                     </div>
                     <span class="font-heading shrink-0 text-lg font-bold text-[#1a1a1a] sm:text-xl">
                       {{ currencyGH(pkg.sell_price) }}
@@ -239,6 +256,7 @@ const goTrack = (ref = '') => {
       v-if="checkout"
       :network="checkout.network"
       :pkg="checkout.pkg"
+      :express-label="checkout.expressLabel || ''"
       :create-order="createStoreOrder"
       @close="closeCheckout"
       @track="goTrack"

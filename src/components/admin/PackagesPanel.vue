@@ -43,7 +43,7 @@ const page = (p) => {
   load()
 }
 
-const fresh = () => ({ mode: 'create', network_id: '', provider_package_id: '', name: '', sell_price: '', sort_order: 0, is_active: true })
+const fresh = () => ({ mode: 'create', network_id: '', provider_package_id: '', name: '', sell_price: '', category: 'normal', sort_order: 0, is_active: true })
 const startCreate = () => (editing.value = fresh())
 const startEdit = (p) =>
   (editing.value = {
@@ -53,6 +53,7 @@ const startEdit = (p) =>
     provider_package_id: String(p.provider_package_id ?? ''),
     name: p.name,
     sell_price: p.sell_price,
+    category: p.category || 'normal',
     sort_order: p.sort_order ?? 0,
     is_active: !!p.is_active,
   })
@@ -90,6 +91,7 @@ const save = async () => {
     provider_package_id: Number(e.provider_package_id),
     name: e.name.trim(),
     sell_price: String(Number(e.sell_price).toFixed(2)),
+    category: e.category || 'normal',
     is_active: e.is_active,
     sort_order: Number(e.sort_order || 0),
   }
@@ -168,6 +170,13 @@ onMounted(load)
           <span class="mb-1 block text-[10px] font-bold tracking-widest text-muted uppercase">Price (₵)</span>
           <input v-model="editing.sell_price" type="number" step="0.01" min="0" inputmode="decimal" class="clay-well w-full rounded-xl bg-bg px-3 py-2.5 text-sm font-bold text-brand-dark outline-none" />
         </label>
+        <label class="col-span-2 sm:col-span-1">
+          <span class="mb-1 block text-[10px] font-bold tracking-widest text-muted uppercase">Category</span>
+          <select v-model="editing.category" class="clay-well w-full rounded-xl bg-bg px-3 py-2.5 text-sm font-semibold text-brand-dark outline-none">
+            <option value="normal">Normal</option>
+            <option value="express">Express</option>
+          </select>
+        </label>
         <label>
           <span class="mb-1 block text-[10px] font-bold tracking-widest text-muted uppercase">Sort order</span>
           <input v-model="editing.sort_order" type="number" step="1" class="clay-well w-full rounded-xl bg-bg px-3 py-2.5 text-sm font-medium text-brand-dark outline-none" />
@@ -198,6 +207,7 @@ onMounted(load)
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <span class="rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-extrabold text-brand">{{ p.network?.code }}</span>
+              <span v-if="p.category === 'express'" class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-700">EXPRESS</span>
               <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold" :class="p.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'">{{ p.is_active ? 'Live' : 'Hidden' }}</span>
             </div>
             <h3 class="mt-2 truncate font-heading text-base font-bold text-brand-dark">{{ p.name }}</h3>

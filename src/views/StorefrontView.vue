@@ -28,8 +28,13 @@ const error = ref('')
 
 const networks = computed(() => {
   const groups = new Map()
+  const express = { code: 'EXPRESS', name: 'Express', packages: [] }
 
   for (const row of catalog.value) {
+    if (row.category === 'express') {
+      express.packages.push(row)
+      continue
+    }
     const code = row.network?.code || 'OTHER'
     if (!groups.has(code)) {
       groups.set(code, { code, name: row.network?.name || code, packages: [] })
@@ -37,7 +42,7 @@ const networks = computed(() => {
     groups.get(code).packages.push(row)
   }
 
-  return [...groups.values()]
+  return [...(express.packages.length ? [express] : []), ...groups.values()]
 })
 const firstNetworks = computed(() => networks.value.slice(0, 2))
 const restNetworks = computed(() => networks.value.slice(2))
@@ -64,6 +69,15 @@ const NETWORK_CARDS = {
   },
   TELECEL: {
     bg: 'bg-gradient-to-r from-[#ff3b5f] via-[#ee1836] to-[#c0001c]',
+    tile: 'bg-white/20',
+    tone: 'light',
+    title: 'text-white',
+    sub: 'text-white/90',
+    divider: 'bg-white/35',
+    chevron: 'text-white',
+  },
+  EXPRESS: {
+    bg: 'bg-gradient-to-r from-[#f59e0b] via-[#ea580c] to-[#c2410c]',
     tile: 'bg-white/20',
     tone: 'light',
     title: 'text-white',

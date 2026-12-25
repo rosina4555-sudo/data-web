@@ -206,6 +206,7 @@ export const api = {
   initAfaPayment: (ref, email = null) => request('POST', `/v1/afa-registrations/${encodeURIComponent(ref)}/init`, { email }),
   getAfaRegistration: (ref) => request('GET', `/v1/afa-registrations/${encodeURIComponent(ref)}`),
   getPackages: (networkId) => request('GET', `/v1/networks/${networkId}/packages`),
+  getExpressPackages: () => request('GET', '/v1/express/packages'),
   createOrder: (packageId, phone, idempotencyKey = null) => {
     const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}
     return request('POST', '/v1/orders', { package_id: packageId, phone }, { headers })

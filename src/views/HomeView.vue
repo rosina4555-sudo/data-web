@@ -37,6 +37,15 @@ const NETWORK_CARDS = {
     divider: 'bg-white/35',
     chevron: 'text-white',
   },
+  EXPRESS: {
+    bg: 'bg-gradient-to-r from-[#f59e0b] via-[#ea580c] to-[#c2410c]',
+    tile: 'bg-white/20',
+    tone: 'light',
+    title: 'text-white',
+    sub: 'text-white/90',
+    divider: 'bg-white/35',
+    chevron: 'text-white',
+  },
   DEFAULT: {
     bg: 'bg-gradient-to-r from-brand-dark via-brand to-accent',
     tile: 'bg-white/20',
@@ -69,13 +78,22 @@ const whatsappChannelUrl = 'https://whatsapp.com/channel/0029VbBhpUMHAdNaa8fED23
 
 onMounted(async () => {
   try {
-    const [res, afaRes] = await Promise.all([
+    const [res, expressRes, afaRes] = await Promise.all([
       api.getNetworks(),
+      api.getExpressPackages().catch(() => ({ data: [] })),
       api.getAfaOffer().catch(() => null),
     ])
     networks.value = res.data || res.networks || []
+    const expressPackages = expressRes.data || expressRes.packages || []
+    if (expressPackages.length) {
+      networks.value = [{ id: 'express', code: 'EXPRESS', name: 'Express' }, ...networks.value]
+      const firstNetwork = networks.value.find((n) => n.id !== 'express')
+      const normalPackages = firstNetwork ? await loadPackages(firstNetwork.id) : []
+      packages.value = [...expressPackages, ...normalPackages]
+    } else if (networks.value.length) {
+      await loadPackages(networks.value[0].id)
+    }
     afaOffer.value = afaRes?.data?.available ? afaRes.data : null
-    if (networks.value.length) loadPackages(networks.value[0].id)
   } catch (err) {
     loadError.value = err?.message || 'Failed to load networks.'
   } finally {
@@ -87,8 +105,10 @@ const loadPackages = async (id) => {
   try {
     const res = await api.getPackages(id)
     packages.value = res.data || res.packages || []
+    return packages.value
   } catch {
     packages.value = []
+    return []
   }
 }
 

@@ -168,6 +168,7 @@ const save = async () => {
               <th v-for="pkg in packages" :key="pkg.package_id" class="px-3 py-3 whitespace-nowrap">
                 <p class="text-brand-dark">{{ pkg.package }}</p>
                 <p class="text-[9px] font-semibold tracking-normal text-muted uppercase">
+                  <span v-if="pkg.category === 'express'" class="mr-1 rounded bg-amber-100 px-1 text-amber-800">EXPRESS</span>
                   {{ pkg.network }} · list {{ money(pkg.list_price_minor) }}
                 </p>
               </th>
@@ -250,7 +251,10 @@ const save = async () => {
                 <tr v-for="(cell, i) in editingTier.cells" :key="packages[i].package_id" class="border-t border-brand/5">
                   <td class="py-2 pr-2">
                     <p class="font-bold text-brand-dark">{{ packages[i].package }}</p>
-                    <p class="text-[10px] text-muted">{{ packages[i].network }}</p>
+                    <p class="text-[10px] text-muted">
+                      <span v-if="packages[i].category === 'express'" class="mr-1 rounded bg-amber-100 px-1 text-amber-800">EXPRESS</span>
+                      {{ packages[i].network }}
+                    </p>
                   </td>
                   <td class="py-2 text-right text-[11px] text-muted">
                     {{ packages[i].provider_cost_minor === null ? '—' : money(packages[i].provider_cost_minor) }}

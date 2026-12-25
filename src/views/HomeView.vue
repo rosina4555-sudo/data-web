@@ -86,7 +86,7 @@ onMounted(async () => {
     networks.value = res.data || res.networks || []
     const expressPackages = expressRes.data || expressRes.packages || []
     if (expressPackages.length) {
-      const expressCard = { id: 'express', code: 'EXPRESS', name: 'Express' }
+      const expressCard = { id: 'express', code: 'EXPRESS', name: 'MTN EXPRESS' }
       const mtnIndex = networks.value.findIndex((n) => (n.code || '').toUpperCase() === 'MTN')
       if (mtnIndex >= 0) {
         networks.value.splice(mtnIndex + 1, 0, expressCard)

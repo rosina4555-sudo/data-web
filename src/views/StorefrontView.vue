@@ -28,7 +28,7 @@ const error = ref('')
 
 const networks = computed(() => {
   const groups = new Map()
-  const express = { code: 'EXPRESS', name: 'Express', packages: [] }
+  const express = { code: 'EXPRESS', name: 'MTN EXPRESS', packages: [] }
 
   for (const row of catalog.value) {
     if (row.category === 'express') {

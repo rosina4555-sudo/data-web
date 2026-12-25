@@ -31,7 +31,7 @@ const checkout = ref(null)
 const isExpress = computed(() => props.networkCode.toUpperCase() === 'EXPRESS')
 
 const network = computed(() => {
-  if (isExpress.value) return { code: 'EXPRESS', name: 'Express' }
+  if (isExpress.value) return { code: 'EXPRESS', name: 'MTN EXPRESS' }
   const row = catalog.value.find(
     (r) =>
       (r.category || 'normal') !== 'express' &&
@@ -54,7 +54,7 @@ const pageTitle = computed(() => {
   if (code === 'AIRTELTIGO' || code === 'AT') return 'Tigo Data'
   if (code === 'MTN') return 'MTN Data'
   if (code === 'TELECEL') return 'Telecel Data'
-  if (code === 'EXPRESS') return 'Express Bundles'
+  if (code === 'EXPRESS') return 'MTN EXPRESS Bundles'
   return `${network.value.name} Data`
 })
 

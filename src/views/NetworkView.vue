@@ -29,7 +29,7 @@ const isExpress = computed(() => props.networkCode.toUpperCase() === 'EXPRESS')
 
 const network = computed(() => {
   const code = props.networkCode.toUpperCase()
-  if (code === 'EXPRESS') return { code: 'EXPRESS', name: 'Express' }
+  if (code === 'EXPRESS') return { code: 'EXPRESS', name: 'MTN EXPRESS' }
   const hit = networks.value.find((n) => (n.code || '').toUpperCase() === code)
   return hit || { code: props.networkCode, name: props.networkCode }
 })
@@ -43,7 +43,7 @@ const pageTitle = computed(() => {
   if (code === 'AIRTELTIGO' || code === 'AT') return 'Tigo Data'
   if (code === 'MTN') return 'MTN Data'
   if (code === 'TELECEL') return 'Telecel Data'
-  if (code === 'EXPRESS') return 'Express Bundles'
+  if (code === 'EXPRESS') return 'MTN EXPRESS Bundles'
   return `${network.value.name} Data`
 })
 

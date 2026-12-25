@@ -45,7 +45,7 @@ const compareSize = (a, b) => {
 // interleaved by sort_order.
 const groups = computed(() => {
   const byNetwork = new Map()
-  const express = { code: 'EXPRESS', name: 'Express', rows: [] }
+  const express = { code: 'EXPRESS', name: 'MTN EXPRESS', rows: [] }
 
   for (const row of withBase.value) {
     if (row.category === 'express') {

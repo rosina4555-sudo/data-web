@@ -57,6 +57,6 @@ export const NETWORK_SHORT = {
   AIRTELTIGO: 'Tigo',
   AT: 'AT',
   TELECEL: 'Telecel',
-  EXPRESS: 'Express',
+  EXPRESS: 'MTN EXPRESS',
   DEFAULT: 'Data',
 }

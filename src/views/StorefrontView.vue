@@ -42,7 +42,13 @@ const networks = computed(() => {
     groups.get(code).packages.push(row)
   }
 
-  return [...(express.packages.length ? [express] : []), ...groups.values()]
+  const list = [...groups.values()]
+  if (express.packages.length) {
+    const mtnIndex = list.findIndex((g) => g.code === 'MTN')
+    if (mtnIndex >= 0) list.splice(mtnIndex + 1, 0, express)
+    else list.push(express)
+  }
+  return list
 })
 const firstNetworks = computed(() => networks.value.slice(0, 2))
 const restNetworks = computed(() => networks.value.slice(2))

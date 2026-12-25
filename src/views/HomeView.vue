@@ -86,7 +86,13 @@ onMounted(async () => {
     networks.value = res.data || res.networks || []
     const expressPackages = expressRes.data || expressRes.packages || []
     if (expressPackages.length) {
-      networks.value = [{ id: 'express', code: 'EXPRESS', name: 'Express' }, ...networks.value]
+      const expressCard = { id: 'express', code: 'EXPRESS', name: 'Express' }
+      const mtnIndex = networks.value.findIndex((n) => (n.code || '').toUpperCase() === 'MTN')
+      if (mtnIndex >= 0) {
+        networks.value.splice(mtnIndex + 1, 0, expressCard)
+      } else {
+        networks.value.push(expressCard)
+      }
       const firstNetwork = networks.value.find((n) => n.id !== 'express')
       const normalPackages = firstNetwork ? await loadPackages(firstNetwork.id) : []
       packages.value = [...expressPackages, ...normalPackages]

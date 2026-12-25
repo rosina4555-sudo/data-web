@@ -59,9 +59,14 @@ const groups = computed(() => {
     byNetwork.get(code).rows.push(row)
   }
 
-  return [...(express.rows.length ? [express] : []), ...byNetwork.values()]
-    .sort((a, b) => (a.code === 'EXPRESS' ? -1 : b.code === 'EXPRESS' ? 1 : a.name.localeCompare(b.name, undefined, { numeric: true })))
-    .map((group) => ({ ...group, rows: group.rows.slice().sort(compareSize) }))
+  const sorted = [...byNetwork.values()]
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+  if (express.rows.length) {
+    const mtnIndex = sorted.findIndex((g) => g.code === 'MTN')
+    if (mtnIndex >= 0) sorted.splice(mtnIndex + 1, 0, express)
+    else sorted.push(express)
+  }
+  return sorted.map((group) => ({ ...group, rows: group.rows.slice().sort(compareSize) }))
 })
 
 const hydrate = (list, afaData = null) => {

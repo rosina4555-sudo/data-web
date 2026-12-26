@@ -238,6 +238,10 @@ export const adminApi = {
   getSiteStatus: () => request('GET', '/v1/admin/site'),
   setSiteStatus: (closed) => request('PUT', '/v1/admin/site', { closed }),
 
+  // Auto-routing (automatic provider fail-over) switch shown on the overview.
+  getRoutingPolicy: () => request('GET', '/v1/admin/routing-policy'),
+  setRoutingPolicy: (enabled) => request('PUT', '/v1/admin/routing-policy', { auto_routing_enabled: enabled }),
+
   // Networks
   getNetworks: (params = {}) => {
     const qs = new URLSearchParams(params).toString()

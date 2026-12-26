@@ -11,8 +11,10 @@ const error = ref('')
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })
 const counts = ref({ pending: 0, processing: 0, completed: 0, cancelled: 0, total: 0 })
 const batches = ref([])
-const pricing = ref({ platform_price: '', store_base_price: '', partner_price: '', is_active: true })
+const pricing = ref({ platform_price: '', store_base_price: '', partner_price: '', is_active: true, auto_submit_enabled: false, provider_fee_minor: null, provider_fee: null, price_below_provider_fee: false })
 const savingPricing = ref(false)
+const savingApi = ref(false)
+const checkingFee = ref(false)
 
 const filters = ref({ status: '', q: '', region: '', batch_code: '', from: '', to: '' })
 const selected = ref(new Set())
@@ -41,7 +43,16 @@ const load = async () => {
     rows.value = res.data || []
     meta.value = res.meta || meta.value
     counts.value = res.counts || counts.value
-    if (res.pricing) pricing.value = { platform_price: res.pricing.platform_price ?? '', store_base_price: res.pricing.store_base_price ?? '', partner_price: res.pricing.partner_price ?? '', is_active: !!res.pricing.is_active }
+    if (res.pricing) pricing.value = {
+      platform_price: res.pricing.platform_price ?? '',
+      store_base_price: res.pricing.store_base_price ?? '',
+      partner_price: res.pricing.partner_price ?? '',
+      is_active: !!res.pricing.is_active,
+      auto_submit_enabled: !!res.pricing.auto_submit_enabled,
+      provider_fee_minor: res.pricing.provider_fee_minor ?? null,
+      provider_fee: res.pricing.provider_fee ?? null,
+      price_below_provider_fee: !!res.pricing.price_below_provider_fee,
+    }
   } catch (e) {
     error.value = e?.message || 'Could not load AFA registrations.'
   } finally {
@@ -97,8 +108,8 @@ const saveNote = async (row) => {
 const copySelected = async () => {
   const items = rows.value.filter((r) => selected.value.has(r.id))
   if (!items.length) return toast('Select registrations first.', 'error')
-  const text = items.map((r) => [r.reference, r.full_name, r.phone_number, r.ghana_card_number, r.date_of_birth || '', r.location || '', r.region || '', r.status].join('\t')).join('\n')
-  const header = ['Reference','Full Name','Phone','Ghana Card','DOB','Location/Town','Region','Status'].join('\t')
+  const text = items.map((r) => [r.reference, r.full_name, r.phone_number, r.ghana_card_number, r.date_of_birth || '', r.location || '', r.region || '', r.occupation || '', r.status].join('\t')).join('\n')
+  const header = ['Reference','Full Name','Phone','Ghana Card','DOB','Location/Town','Region','Occupation','Status'].join('\t')
   await navigator.clipboard.writeText(header + '\n' + text)
   toast(`${items.length} registration(s) copied.`, 'success')
 }
@@ -166,11 +177,69 @@ const savePricing = async () => {
       ...(partner !== '' ? { partner_price: partner } : {}),
       is_active: !!pricing.value.is_active,
     })
-    if (res.data) pricing.value = { platform_price: res.data.platform_price ?? '', store_base_price: res.data.store_base_price ?? '', partner_price: res.data.partner_price ?? '', is_active: !!res.data.is_active }
+    if (res.data) pricing.value = {
+      ...pricing.value,
+      platform_price: res.data.platform_price ?? '',
+      store_base_price: res.data.store_base_price ?? '',
+      partner_price: res.data.partner_price ?? '',
+      is_active: !!res.data.is_active,
+      auto_submit_enabled: !!res.data.auto_submit_enabled,
+      provider_fee_minor: res.data.provider_fee_minor ?? null,
+      provider_fee: res.data.provider_fee ?? null,
+      price_below_provider_fee: !!res.data.price_below_provider_fee,
+    }
     toast('AFA pricing saved.', 'success')
   } catch (e) {
     toast(e?.message || 'Could not save AFA pricing.', 'error')
   } finally { savingPricing.value = false }
+}
+
+const setAutoSubmit = async () => {
+  savingApi.value = true
+  try {
+    const res = await adminApi.setAfaAutoSubmit(!pricing.value.auto_submit_enabled)
+    pricing.value.auto_submit_enabled = !!res.data?.auto_submit_enabled
+    toast(pricing.value.auto_submit_enabled ? 'Auto-submit to EmmaData API enabled.' : 'Auto-submit disabled; manual mode active.', 'success')
+  } catch (e) {
+    toast(e?.message || 'Could not update API mode.', 'error')
+  } finally { savingApi.value = false }
+}
+
+const checkProviderFee = async () => {
+  checkingFee.value = true
+  try {
+    const res = await adminApi.checkAfaProviderFee()
+    pricing.value.provider_fee_minor = res.data?.amount_minor ?? null
+    pricing.value.provider_fee = res.data?.amount ?? null
+    pricing.value.price_below_provider_fee = !!res.data?.pricing?.price_below_provider_fee
+    toast(`EmmaData AFA fee: GHS ${res.data?.amount ?? '—'}.`, 'success')
+  } catch (e) {
+    toast(e?.message || 'Could not check EmmaData fee.', 'error')
+  } finally { checkingFee.value = false }
+}
+
+const submitToApi = async (row) => {
+  busy.value = true
+  try {
+    const res = await adminApi.submitAfaToApi(row.id)
+    Object.assign(row, res.data || {})
+    toast(res.submission?.submitted ? 'Submitted to EmmaData API.' : 'Already submitted or not eligible.', 'success')
+    load()
+  } catch (e) {
+    toast(e?.message || 'Could not submit to EmmaData API.', 'error')
+  } finally { busy.value = false }
+}
+
+const markManual = async (row) => {
+  busy.value = true
+  try {
+    const res = await adminApi.markAfaManual(row.id)
+    Object.assign(row, res.data || {})
+    toast('Marked as manual; auto-submit will skip this registration.', 'success')
+    load()
+  } catch (e) {
+    toast(e?.message || 'Could not mark as manual.', 'error')
+  } finally { busy.value = false }
 }
 
 onMounted(() => { load(); loadBatches() })
@@ -217,6 +286,23 @@ onMounted(() => { load(); loadBatches() })
         </label>
         <div class="flex items-end">
           <button type="button" class="clay-btn rounded-xl bg-gradient-to-r from-brand to-brand-dark px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-50" :disabled="savingPricing" @click="savePricing">{{ savingPricing ? 'Saving…' : 'Save AFA pricing' }}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="clay rounded-2xl bg-surface p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-heading text-sm font-bold text-brand-dark">EmmaData API submission</h2>
+          <p class="mt-0.5 text-[11px] text-muted">Manual batch/CSV/status tools stay available. Auto-submit sends paid, untouched registrations to EmmaData; occupation defaults to student.</p>
+          <p v-if="pricing.provider_fee_minor !== null" class="mt-1 text-[11px] font-semibold text-brand-dark">EmmaData registration fee: GHS {{ pricing.provider_fee }}</p>
+          <p v-if="pricing.price_below_provider_fee" class="mt-1 text-[11px] font-bold text-amber-700">Warning: a configured AFA price is below the EmmaData registration fee.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" class="rounded-xl bg-brand-soft px-3 py-2 text-xs font-bold text-brand disabled:opacity-50" :disabled="checkingFee" @click="checkProviderFee">{{ checkingFee ? 'Checking…' : 'Check EmmaData fee' }}</button>
+          <button type="button" class="clay-btn rounded-xl px-3.5 py-2 text-xs font-extrabold disabled:opacity-50" :class="pricing.auto_submit_enabled ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'" :disabled="savingApi" @click="setAutoSubmit">
+            {{ savingApi ? 'Saving…' : (pricing.auto_submit_enabled ? 'Auto-submit ON' : 'Manual mode (auto OFF)') }}
+          </button>
         </div>
       </div>
     </div>
@@ -297,6 +383,7 @@ onMounted(() => { load(); loadBatches() })
               <th class="px-3 py-3">Location</th>
               <th class="px-3 py-3">Region</th>
               <th class="px-3 py-3">Status</th>
+              <th class="px-3 py-3">API</th>
               <th class="px-3 py-3">Batch</th>
               <th class="px-3 py-3">Created</th>
               <th class="px-3 py-3">Action</th>
@@ -320,6 +407,12 @@ onMounted(() => { load(); loadBatches() })
                 <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold" :class="statusClass(r.status)">{{ statusLabel(r.status) }}</span>
               </td>
               <td class="px-3 py-3">
+                <span v-if="r.submission_channel === 'emmadata'" class="text-[10px] font-bold text-sky-700">EmmaData{{ r.provider_status ? ` · ${r.provider_status}` : '' }}</span>
+                <span v-else-if="r.submission_channel === 'manual'" class="text-[10px] font-semibold text-slate-500">Manual</span>
+                <span v-else class="text-[10px] text-muted">Not sent</span>
+                <p v-if="r.last_error" class="mt-1 max-w-[10rem] text-[10px] text-red-600">{{ r.last_error }}</p>
+              </td>
+              <td class="px-3 py-3">
                 <button v-if="r.batch_code" type="button" class="font-mono text-[11px] font-bold text-brand hover:underline" @click="filters.batch_code = r.batch_code; apply()">{{ r.batch_code }}</button>
                 <span v-else class="text-muted">—</span>
               </td>
@@ -329,6 +422,8 @@ onMounted(() => { load(); loadBatches() })
                   <select :value="r.status" class="rounded-lg border border-brand/10 bg-bg px-2 py-1 text-[11px] font-semibold" :disabled="busy" @change="updateStatus(r, $event.target.value)">
                     <option v-for="s in STATUSES" :key="s" :value="s">{{ statusLabel(s) }}</option>
                   </select>
+                  <button v-if="!r.submitted_at && r.payment_status === 'paid'" type="button" class="rounded-lg bg-sky-50 px-2 py-1 text-[11px] font-bold text-sky-700 disabled:opacity-50" :disabled="busy" @click="submitToApi(r)">Submit to API</button>
+                  <button v-if="!r.submitted_at" type="button" class="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700 disabled:opacity-50" :disabled="busy" @click="markManual(r)">Manual</button>
                   <button type="button" class="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700" @click="active = active?.id === r.id ? null : { ...r, _note: r.admin_note || '' }">{{ active?.id === r.id ? 'Close' : 'View' }}</button>
                 </div>
               </td>
@@ -393,6 +488,8 @@ onMounted(() => { load(); loadBatches() })
           <div><p class="text-[10px] font-bold tracking-widest text-muted uppercase">Date of birth</p><p class="font-semibold text-brand-dark">{{ active.date_of_birth || '—' }}</p></div>
           <div><p class="text-[10px] font-bold tracking-widest text-muted uppercase">Location / Town</p><p class="font-semibold text-brand-dark">{{ active.location || '—' }}</p></div>
           <div><p class="text-[10px] font-bold tracking-widest text-muted uppercase">Region</p><p class="font-semibold text-brand-dark">{{ active.region || '—' }}</p></div>
+          <div><p class="text-[10px] font-bold tracking-widest text-muted uppercase">Occupation</p><p class="font-semibold text-brand-dark">{{ active.occupation || 'student (default)' }}</p></div>
+          <div><p class="text-[10px] font-bold tracking-widest text-muted uppercase">API submission</p><p class="font-semibold text-brand-dark">{{ active.submission_channel || 'Not sent' }} {{ active.provider_status ? `· ${active.provider_status}` : '' }}</p></div>
           <div><p class="text-[10px] font-bold tracking-widest text-muted uppercase">Batch</p><p class="font-semibold text-brand-dark">{{ active.batch_code || '—' }}</p></div>
         </div>
         <label class="mt-4 block">

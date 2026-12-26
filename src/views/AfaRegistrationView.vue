@@ -30,6 +30,7 @@ const form = ref({
   date_of_birth: '',
   location: '',
   region: '',
+  occupation: '',
   email: '',
 })
 
@@ -135,6 +136,7 @@ const submit = async () => {
       date_of_birth: f.date_of_birth,
       location: f.location,
       region: f.region,
+      occupation: f.occupation || undefined,
     }
     const res = isStore.value
       ? await storefrontApi.createAfa(props.slug, payload)
@@ -248,6 +250,10 @@ const submit = async () => {
                 <label class="block">
                   <span class="text-xs font-bold text-brand-dark">Location / Town</span>
                   <input v-model="form.location" type="text" required maxlength="120" class="clay-well mt-1 w-full rounded-xl bg-bg px-3.5 py-3 text-sm outline-none" placeholder="Your town or location" />
+                </label>
+                <label class="block">
+                  <span class="text-xs font-bold text-brand-dark">Occupation <span class="font-normal text-muted">(optional)</span></span>
+                  <input v-model="form.occupation" type="text" maxlength="80" class="clay-well mt-1 w-full rounded-xl bg-bg px-3.5 py-3 text-sm outline-none" placeholder="e.g. student, trader" />
                 </label>
                 <label class="block">
                   <span class="text-xs font-bold text-brand-dark">Email address (for payment receipt)</span>

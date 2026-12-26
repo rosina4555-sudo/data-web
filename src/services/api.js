@@ -351,6 +351,11 @@ export const adminApi = {
   },
   getAfaPricing: () => request('GET', '/v1/admin/afa-pricing'),
   updateAfaPricing: (body) => request('PUT', '/v1/admin/afa-pricing', body),
+  getAfaApiStatus: () => request('GET', '/v1/admin/afa-api/status'),
+  setAfaAutoSubmit: (enabled) => request('PUT', '/v1/admin/afa-api/auto-submit', { auto_submit_enabled: enabled }),
+  checkAfaProviderFee: () => request('POST', '/v1/admin/afa-api/fee-check', {}),
+  submitAfaToApi: (id) => request('POST', `/v1/admin/afa-registrations/${id}/submit`, {}),
+  markAfaManual: (id) => request('POST', `/v1/admin/afa-registrations/${id}/mark-manual`, {}),
 
   // Webhook events
   getWebhookEvents: (params = {}) => {

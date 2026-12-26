@@ -231,4 +231,8 @@ export const partnerApi = {
   deleteAccountType: (id) => call('DELETE', `/account-types/${id}`),
   saveTierPrices: (id, prices) => call('PUT', `/account-types/${id}/prices`, { prices }),
   getPricingMatrix: (params) => call('GET', `/pricing/matrix${qs(params)}`),
+
+  /* Packages */
+  getPackages: (params) => call('GET', `/packages${qs(params)}`),
+  updatePackage: (id, data) => call('PUT', `/packages/${id}`, data),
 }

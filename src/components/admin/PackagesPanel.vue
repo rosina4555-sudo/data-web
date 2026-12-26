@@ -12,6 +12,8 @@ const providerPackages = ref([])
 const loading = ref(true)
 const loadError = ref('')
 const networkFilter = ref('')
+const categoryFilter = ref('')
+const statusFilter = ref('')
 const busy = ref(false)
 const editing = ref(null)
 
@@ -21,6 +23,8 @@ const load = async () => {
   try {
     const params = { page: meta.value.current_page, per_page: 20 }
     if (networkFilter.value) params.network_id = networkFilter.value
+    if (categoryFilter.value) params.category = categoryFilter.value
+    if (statusFilter.value) params.active = statusFilter.value
     const [pkgRes, netRes, ppRes] = await Promise.all([
       adminApi.getPackages(params),
       adminApi.getNetworks({ per_page: 100 }),
@@ -122,6 +126,14 @@ const changeNetworkFilter = () => {
   meta.value = { current_page: 1, last_page: 1, total: 0 }
   load()
 }
+const changeCategoryFilter = () => {
+  meta.value = { current_page: 1, last_page: 1, total: 0 }
+  load()
+}
+const changeStatusFilter = () => {
+  meta.value = { current_page: 1, last_page: 1, total: 0 }
+  load()
+}
 
 onMounted(load)
 </script>
@@ -133,10 +145,20 @@ onMounted(load)
         <h1 class="font-heading text-lg font-bold tracking-tight text-brand-dark">Bundles</h1>
         <p class="text-xs font-medium text-muted">{{ meta.total }} listed</p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <select v-model="networkFilter" class="clay-well rounded-xl bg-surface px-3 py-2 text-xs font-semibold text-brand-dark outline-none" @change="changeNetworkFilter">
           <option value="">All networks</option>
           <option v-for="n in networks" :key="n.id" :value="String(n.id)">{{ n.code }}</option>
+        </select>
+        <select v-model="categoryFilter" class="clay-well rounded-xl bg-surface px-3 py-2 text-xs font-semibold text-brand-dark outline-none" @change="changeCategoryFilter">
+          <option value="">All categories</option>
+          <option value="normal">Normal</option>
+          <option value="express">Express</option>
+        </select>
+        <select v-model="statusFilter" class="clay-well rounded-xl bg-surface px-3 py-2 text-xs font-semibold text-brand-dark outline-none" @change="changeStatusFilter">
+          <option value="">All statuses</option>
+          <option value="1">Live</option>
+          <option value="0">Hidden</option>
         </select>
         <button type="button" class="clay-btn rounded-xl bg-gradient-to-r from-brand to-brand-dark px-4 py-2 text-xs font-extrabold text-white transition" @click="startCreate">+ Add bundle</button>
       </div>

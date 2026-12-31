@@ -291,7 +291,7 @@ onMounted(() => {
             ? (fulfillmentMode.enabled ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700')
             : (fulfillmentError ? 'bg-red-100 text-red-600' : 'bg-slate-100 text-slate-500')"
           aria-hidden="true"
-        >{{ fulfillmentMode ? (fulfillmentMode.enabled ? '⏸' : '⏵') : (fulfillmentError ? '!' : '…') }}</span>
+        >{{ fulfillmentMode ? (fulfillmentMode.enabled ? '✕' : '✓') : (fulfillmentError ? '!' : '…') }}</span>
         <div>
           <p
             v-if="fulfillmentMode"

@@ -7,6 +7,7 @@ import StatusPill from '../StatusPill.vue'
 
 const props = defineProps({
   orderId: { type: Number, required: true },
+  manualMode: { type: Boolean, default: false },
 })
 const emit = defineEmits(['close', 'updated'])
 
@@ -140,9 +141,9 @@ const cancelRefund = async (refundId) => {
 const activeRefund = computed(() =>
   order.value?.refunds?.find((r) => ['pending', 'processing', 'refunded'].includes(r.status)) || null,
 )
-const canRefresh = computed(() => order.value?.status === 'SUBMITTED')
+const canRefresh = computed(() => order.value?.status === 'SUBMITTED' && !props.manualMode)
 const canRetry = computed(() =>
-  ['PAID', 'FAILED', 'SUPERVISED'].includes(order.value?.status) && !activeRefund.value,
+  ['PAID', 'FAILED', 'SUPERVISED'].includes(order.value?.status) && !activeRefund.value && !props.manualMode,
 )
 const canOverride = computed(() => {
   if (!order.value) return false
@@ -243,6 +244,10 @@ const attemptsRev = computed(() =>
                 <div>
                   <p class="font-bold tracking-widest text-muted uppercase">Created</p>
                   <p class="mt-0.5 font-medium text-brand-dark">{{ formatDateTime(order.created_at) }}</p>
+                </div>
+                <div v-if="order.batch_code">
+                  <p class="font-bold tracking-widest text-muted uppercase">Batch</p>
+                  <p class="mt-0.5 font-mono font-bold text-brand">{{ order.batch_code }}</p>
                 </div>
               </div>
             </div>
@@ -358,8 +363,9 @@ const attemptsRev = computed(() =>
                   Retry with provider…
                 </button>
               </div>
+              <p v-if="manualMode" class="mt-2 text-[11px] font-semibold text-amber-700">Manual mode is on — provider fulfillment and status refresh are off. Update the order status below, or batch orders from the Orders list.</p>
               <p v-if="activeRefund" class="mt-2 text-[11px] font-semibold text-amber-700">Retry is disabled — a refund is {{ activeRefund.status === 'refunded' ? 'settled' : 'being processed' }} for this order. Cancel it first to retry.</p>
-              <p v-if="order.status === 'SUPERVISED' && !activeRefund" class="mt-2 text-[11px] font-medium text-muted">You can retry this order or refund the customer from the Refunds tab.</p>
+              <p v-if="order.status === 'SUPERVISED' && !activeRefund && !manualMode" class="mt-2 text-[11px] font-medium text-muted">You can retry this order or refund the customer from the Refunds tab.</p>
 
               <div class="mt-4 rounded-2xl bg-bg p-4">
                 <p class="text-xs font-bold tracking-widest text-muted uppercase">Override status <span class="font-medium normal-case text-muted/70">(state-machine enforced)</span></p>

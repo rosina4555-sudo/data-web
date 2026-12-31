@@ -242,6 +242,11 @@ export const adminApi = {
   getRoutingPolicy: () => request('GET', '/v1/admin/routing-policy'),
   setRoutingPolicy: (enabled) => request('PUT', '/v1/admin/routing-policy', { auto_routing_enabled: enabled }),
 
+  // Manual mode switch: when on, the provider fulfillment layer is shut off
+  // and orders are fulfilled in manual batches from the Orders tab.
+  getFulfillmentMode: () => request('GET', '/v1/admin/fulfillment-mode'),
+  setFulfillmentMode: (enabled) => request('PUT', '/v1/admin/fulfillment-mode', { manual_mode: enabled }),
+
   // Networks
   getNetworks: (params = {}) => {
     const qs = new URLSearchParams(params).toString()
@@ -300,6 +305,19 @@ export const adminApi = {
     category === 'express' ? { category: 'express' } : (providerId ? { provider_id: providerId } : {}),
   ),
 
+  // Manual fulfillment batches (available only while Manual mode is on).
+  getOrderBatches: (params = {}) => {
+    const qs = new URLSearchParams(params).toString()
+    return request('GET', `/v1/admin/order-batches${qs ? '?' + qs : ''}`)
+  },
+  createOrderBatch: (ids, note = '') => request('POST', '/v1/admin/order-batches', { ids, note }),
+  updateOrderBatchStatus: (code, status, note = '') =>
+    request('POST', `/v1/admin/order-batches/${encodeURIComponent(code)}/status`, { status, note }),
+  orderBatchExportUrl: (params = {}) => {
+    const qs = new URLSearchParams(params).toString()
+    return `${API_BASE}/v1/admin/order-batches/export${qs ? '?' + qs : ''}`
+  },
+
   // Refunds
   getRefunds: (params = {}) => {
     const qs = new URLSearchParams(params).toString()
@@ -351,7 +369,7 @@ export const adminApi = {
   },
   exportAfaRegistrationsUrl: (params = {}) => {
     const qs = new URLSearchParams(params).toString()
-    return `${BASE}/v1/admin/afa-registrations/export${qs ? '?' + qs : ''}`
+    return `${API_BASE}/v1/admin/afa-registrations/export${qs ? '?' + qs : ''}`
   },
   getAfaPricing: () => request('GET', '/v1/admin/afa-pricing'),
   updateAfaPricing: (body) => request('PUT', '/v1/admin/afa-pricing', body),

@@ -83,9 +83,50 @@ const toggleRouting = async () => {
   }
 }
 
+const fulfillmentMode = ref(null)
+const fulfillmentSaving = ref(false)
+const fulfillmentLoading = ref(false)
+const fulfillmentError = ref('')
+
+const loadFulfillmentMode = async () => {
+  fulfillmentLoading.value = true
+  fulfillmentError.value = ''
+  try {
+    const res = await adminApi.getFulfillmentMode()
+    fulfillmentMode.value = res.data || res
+  } catch (err) {
+    fulfillmentMode.value = null
+    fulfillmentError.value = err?.message || 'Could not load the manual mode switch.'
+  } finally {
+    fulfillmentLoading.value = false
+  }
+}
+
+const toggleFulfillmentMode = async () => {
+  if (!fulfillmentMode.value || fulfillmentSaving.value) return
+
+  const next = !fulfillmentMode.value.enabled
+  const message = next
+    ? 'Turn Manual mode on? Provider fulfillment shuts off completely: paid orders will not be sent to providers until an admin batches them and fulfills them externally.'
+    : 'Turn Manual mode off? Paid orders will start being submitted to providers automatically again, including manual retries.'
+  if (!window.confirm(message)) return
+
+  fulfillmentSaving.value = true
+  try {
+    const res = await adminApi.setFulfillmentMode(next)
+    fulfillmentMode.value = res.data || res
+    toast(next ? 'Manual mode on. Provider fulfillment is off.' : 'Manual mode off. Provider fulfillment is on.', 'success')
+  } catch (err) {
+    toast(err?.message || 'Could not change the manual mode switch.', 'error')
+  } finally {
+    fulfillmentSaving.value = false
+  }
+}
+
 onMounted(() => {
   loadSiteStatus()
   loadRoutingPolicy()
+  loadFulfillmentMode()
 })
 </script>
 
@@ -234,6 +275,79 @@ onMounted(() => {
         @click="loadRoutingPolicy"
       >
         {{ routingLoading ? 'Checking…' : 'Retry' }}
+      </button>
+    </div>
+
+    <div
+      class="clay flex flex-wrap items-center justify-between gap-3 rounded-3xl border p-4 sm:px-5"
+      :class="fulfillmentMode
+        ? (fulfillmentMode.enabled ? 'border-amber-200 bg-amber-50/70' : 'border-emerald-200 bg-emerald-50/60')
+        : (fulfillmentError ? 'border-red-200 bg-red-50/60' : 'border-slate-200 bg-surface')"
+    >
+      <div class="flex items-center gap-3">
+        <span
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-base font-black"
+          :class="fulfillmentMode
+            ? (fulfillmentMode.enabled ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700')
+            : (fulfillmentError ? 'bg-red-100 text-red-600' : 'bg-slate-100 text-slate-500')"
+          aria-hidden="true"
+        >{{ fulfillmentMode ? (fulfillmentMode.enabled ? '⏸' : '⏵') : (fulfillmentError ? '!' : '…') }}</span>
+        <div>
+          <p
+            v-if="fulfillmentMode"
+            class="font-heading text-sm font-bold"
+            :class="fulfillmentMode.enabled ? 'text-amber-900' : 'text-emerald-900'"
+          >
+            Manual mode is {{ fulfillmentMode.enabled ? 'on' : 'off' }}
+          </p>
+          <p v-else-if="fulfillmentError" class="font-heading text-sm font-bold text-red-700">
+            Manual mode status unavailable
+          </p>
+          <p v-else class="font-heading text-sm font-bold text-slate-500">
+            Checking manual mode status…
+          </p>
+          <p
+            v-if="fulfillmentMode"
+            class="text-[11px] font-medium"
+            :class="fulfillmentMode.enabled ? 'text-amber-700' : 'text-emerald-700'"
+          >
+            <template v-if="fulfillmentMode.enabled">
+              Provider fulfillment is off. Paid orders wait for admins to batch them on the Orders tab and fulfill them externally.
+            </template>
+            <template v-else>
+              Paid orders are submitted to providers automatically, regardless of auto-routing.
+            </template>
+            <template v-if="fulfillmentMode.updated_at">
+              <br>Last changed {{ fulfillmentMode.updated_at }}<template v-if="fulfillmentMode.updated_by"> by {{ fulfillmentMode.updated_by }}</template>
+            </template>
+          </p>
+          <p v-else-if="fulfillmentError" class="text-[11px] font-medium text-red-600">
+            {{ fulfillmentError }} — sign out and back in, then retry.
+          </p>
+          <p v-else class="text-[11px] font-medium text-slate-500">
+            Asking the API for the live switch.
+          </p>
+        </div>
+      </div>
+      <button
+        v-if="fulfillmentMode"
+        type="button"
+        class="rounded-xl px-4 py-2 text-xs font-black text-white transition disabled:opacity-60"
+        :class="fulfillmentMode.enabled ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-500 hover:bg-amber-600'"
+        :disabled="fulfillmentSaving"
+        @click="toggleFulfillmentMode"
+      >
+        {{ fulfillmentSaving ? 'Saving…' : fulfillmentMode.enabled ? 'Turn off' : 'Turn on' }}
+      </button>
+      <button
+        v-else
+        type="button"
+        class="rounded-xl px-4 py-2 text-xs font-black transition disabled:opacity-60"
+        :class="fulfillmentError ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-slate-100 text-slate-500'"
+        :disabled="fulfillmentLoading"
+        @click="loadFulfillmentMode"
+      >
+        {{ fulfillmentLoading ? 'Checking…' : 'Retry' }}
       </button>
     </div>
   </div>

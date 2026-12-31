@@ -1,6 +1,6 @@
 <script setup>
-import { ref, onMounted } from 'vue'
-import { adminApi } from '../../services/api'
+import { ref, computed, onMounted } from 'vue'
+import { adminApi, getToken } from '../../services/api'
 import { currency, formatDateTime } from '../../utils/format'
 import { toast } from '../../services/toast'
 import StatusPill from '../StatusPill.vue'
@@ -13,14 +13,81 @@ const loadError = ref('')
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })
 
 const providers = ref([])
-const filters = ref({ status: '', phone: '', ref: '', provider_id: '', source: '', from: '', to: '' })
+const filters = ref({ status: '', phone: '', ref: '', provider_id: '', source: '', batch_code: '', from: '', to: '' })
 const activeDetail = ref(null)
 
 const STATUSES = ['PENDING_PAYMENT', 'PAID', 'SUBMITTED', 'SUCCESS', 'FAILED', 'SUPERVISED', 'REFUNDED', 'EXPIRED']
+const BATCHABLE = ['PAID', 'FAILED', 'SUPERVISED', 'SUBMITTED']
+const BATCH_STATUSES = ['SUCCESS', 'FAILED', 'SUBMITTED', 'SUPERVISED', 'REFUNDED']
+
+const manualMode = ref(false)
+const batches = ref([])
+const batchUpdates = ref({})
+const selected = ref(new Set())
+const batchBusy = ref(false)
+
+const canBatchOrder = (order) => BATCHABLE.includes(order.status)
+const selectableRows = computed(() => rows.value.filter(canBatchOrder))
+const selectedIds = computed(() => [...selected.value])
+const allSelected = computed(() =>
+  selectableRows.value.length > 0 && selectableRows.value.every((o) => selected.value.has(o.id)),
+)
+
+const toggleSelect = (id) => {
+  const next = new Set(selected.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  selected.value = next
+}
+
+const toggleAll = () => {
+  const next = new Set(selected.value)
+  if (allSelected.value) selectableRows.value.forEach((o) => next.delete(o.id))
+  else selectableRows.value.forEach((o) => next.add(o.id))
+  selected.value = next
+}
+
+const clearSelection = () => {
+  selected.value = new Set()
+}
+
+const loadFulfillmentMode = async () => {
+  try {
+    const res = await adminApi.getFulfillmentMode()
+    const data = res.data || res
+    manualMode.value = !!data?.enabled
+  } catch {
+    manualMode.value = false
+  }
+  if (manualMode.value) {
+    await loadBatches()
+  } else {
+    batches.value = []
+    batchUpdates.value = {}
+    clearSelection()
+  }
+}
+
+const loadBatches = async () => {
+  if (!manualMode.value) return
+  try {
+    const res = await adminApi.getOrderBatches({ per_page: 20 })
+    const list = Array.isArray(res.data) ? res.data : []
+    batches.value = list
+    const next = {}
+    for (const b of list) {
+      next[b.code] = batchUpdates.value[b.code] || { status: 'SUCCESS', note: '' }
+    }
+    batchUpdates.value = next
+  } catch {
+    batches.value = []
+  }
+}
 
 const loadCore = async () => {
   loading.value = true
   loadError.value = ''
+  clearSelection()
   const params = { page: meta.value.current_page, per_page: 15 }
   for (const [k, v] of Object.entries(filters.value)) {
     if (v) params[k] = v
@@ -43,7 +110,7 @@ const applyFilters = () => {
 }
 
 const resetFilters = () => {
-  filters.value = { status: '', phone: '', ref: '', provider_id: '', source: '', from: '', to: '' }
+  filters.value = { status: '', phone: '', ref: '', provider_id: '', source: '', batch_code: '', from: '', to: '' }
   applyFilters()
 }
 
@@ -63,8 +130,98 @@ const loadProviders = async () => {
   } catch {}
 }
 
-onMounted(() => {
+const exportCsv = async (params = {}) => {
+  try {
+    const token = getToken()
+    const res = await fetch(adminApi.orderBatchExportUrl(params), {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+    if (!res.ok) throw new Error('Export failed.')
+    const blob = await res.blob()
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `order-batch-${Date.now()}.csv`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  } catch (e) {
+    toast(e?.message || 'Could not export CSV.', 'error')
+  }
+}
+
+const createBatchFromSelected = async () => {
+  if (!selectedIds.value.length) {
+    toast('Select orders first.', 'error')
+    return null
+  }
+  batchBusy.value = true
+  try {
+    const res = await adminApi.createOrderBatch(selectedIds.value)
+    const data = res?.data || res
+    const batch = data?.batch
+    const skipped = data?.skipped || 0
+    toast(`Batch ${batch?.code || ''} created${skipped ? ` (${skipped} skipped)` : ''}.`, 'success')
+    clearSelection()
+    await loadCore()
+    await loadBatches()
+    return batch
+  } catch (e) {
+    toast(e?.message || 'Could not create order batch.', 'error')
+    return null
+  } finally {
+    batchBusy.value = false
+  }
+}
+
+const batchAndExport = async () => {
+  const batch = await createBatchFromSelected()
+  if (batch?.code) {
+    await exportCsv({ batch_code: batch.code })
+  }
+}
+
+const copySelected = async () => {
+  const items = rows.value.filter((o) => selected.value.has(o.id))
+  if (!items.length) return toast('Select orders first.', 'error')
+  const batch = await createBatchFromSelected()
+  if (!batch?.code) return
+  const header = ['Order Reference', 'Batch Code', 'Phone', 'Network', 'Bundle', 'Amount', 'Status', 'Provider', 'Source'].join('\t')
+  const text = items
+    .map((o) => [o.reference, batch.code, o.phone, o.network || '', o.package || '', o.amount, o.status, o.provider || '', o.source || ''].join('\t'))
+    .join('\n')
+  try {
+    await navigator.clipboard.writeText(header + '\n' + text)
+    toast(`${items.length} order(s) copied with batch ${batch.code}.`, 'success')
+  } catch {
+    toast('Batch created, but copying to the clipboard failed.', 'error')
+  }
+}
+
+const viewBatch = (code) => {
+  filters.value.batch_code = code
+  applyFilters()
+}
+
+const updateBatch = async (batch) => {
+  const form = batchUpdates.value[batch.code]
+  if (!form?.status || batchBusy.value) return
+  batchBusy.value = true
+  try {
+    const res = await adminApi.updateOrderBatchStatus(batch.code, form.status, form.note || '')
+    const data = res?.data || res
+    const skipped = data?.skipped?.length || 0
+    toast(`Batch ${batch.code}: ${data?.updated || 0} updated${skipped ? `, ${skipped} skipped` : ''}.`, 'success')
+    await loadBatches()
+    await loadCore()
+  } catch (e) {
+    toast(e?.message || 'Could not update batch status.', 'error')
+  } finally {
+    batchBusy.value = false
+  }
+}
+
+onMounted(async () => {
   loadProviders()
+  await loadFulfillmentMode()
   loadCore()
 })
 </script>
@@ -83,6 +240,14 @@ onMounted(() => {
       >
         ↻ Reload
       </button>
+    </div>
+
+    <div
+      v-if="manualMode"
+      class="clay rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs font-semibold text-amber-900"
+    >
+      Manual mode is on — provider fulfillment is off. Select orders to create a batch, fulfill them outside the
+      platform, then update the batch status here when done.
     </div>
 
     <!-- Filters -->
@@ -118,6 +283,10 @@ onMounted(() => {
           <option value="partner">Partner/API</option>
         </select>
       </label>
+      <label v-if="manualMode" class="min-w-[9rem] flex-1">
+        <span class="mb-1 block text-[10px] font-bold tracking-widest text-muted uppercase">Batch code</span>
+        <input v-model="filters.batch_code" type="text" placeholder="ORD-…" class="clay-well w-full rounded-xl bg-bg px-3 py-2 font-mono text-xs font-medium text-brand-dark outline-none placeholder:text-muted/40" />
+      </label>
       <label class="w-[7.5rem]">
         <span class="mb-1 block text-[10px] font-bold tracking-widest text-muted uppercase">From</span>
         <input v-model="filters.from" type="date" class="clay-well w-full rounded-xl bg-bg px-3 py-2 text-xs font-medium text-brand-dark outline-none" />
@@ -130,6 +299,36 @@ onMounted(() => {
         <button type="button" class="clay-btn rounded-xl bg-gradient-to-r from-brand to-brand-dark px-4 py-2 text-xs font-extrabold text-white transition" @click="applyFilters">Apply</button>
         <button type="button" class="clay-btn-light rounded-xl bg-surface px-3 py-2 text-xs font-bold text-muted transition hover:text-brand" @click="resetFilters">Reset</button>
       </div>
+    </div>
+
+    <!-- Manual batch actions -->
+    <div v-if="manualMode" class="clay flex flex-wrap items-center gap-2 rounded-2xl bg-surface p-3.5 sm:p-4">
+      <span class="mr-1 text-xs font-bold text-brand-dark">{{ selectedIds.length }} selected</span>
+      <button
+        type="button"
+        class="clay-btn rounded-xl bg-gradient-to-r from-brand to-brand-dark px-3.5 py-2 text-xs font-extrabold text-white transition disabled:opacity-40"
+        :disabled="!selectedIds.length || batchBusy"
+        @click="batchAndExport"
+      >
+        Batch &amp; export CSV
+      </button>
+      <button
+        type="button"
+        class="clay-btn-light rounded-xl bg-surface px-3.5 py-2 text-xs font-extrabold text-brand transition disabled:opacity-40"
+        :disabled="!selectedIds.length || batchBusy"
+        @click="copySelected"
+      >
+        Batch &amp; copy
+      </button>
+      <button
+        v-if="selectedIds.length"
+        type="button"
+        class="rounded-xl px-3 py-2 text-xs font-bold text-muted transition hover:text-brand"
+        @click="clearSelection"
+      >
+        Clear
+      </button>
+      <span class="ml-auto text-[11px] font-medium text-muted">Only PAID, FAILED, SUPERVISED or SUBMITTED orders can be batched.</span>
     </div>
 
     <div v-if="loading" class="flex items-center justify-center py-20">
@@ -152,7 +351,17 @@ onMounted(() => {
         <table class="w-full text-left text-xs">
           <thead>
             <tr class="border-b border-brand/10 bg-bg/60 text-[10px] font-extrabold tracking-widest text-muted uppercase">
+              <th v-if="manualMode" class="w-10 px-4 py-3">
+                <input
+                  type="checkbox"
+                  :checked="allSelected"
+                  :disabled="!selectableRows.length"
+                  aria-label="Select all batchable orders"
+                  @change="toggleAll"
+                />
+              </th>
               <th class="px-4 py-3">Reference</th>
+              <th v-if="manualMode" class="px-4 py-3">Batch</th>
               <th class="px-4 py-3">Bundle</th>
               <th class="px-4 py-3">Network</th>
               <th class="px-4 py-3">Phone</th>
@@ -165,8 +374,26 @@ onMounted(() => {
           </thead>
           <tbody>
             <tr v-for="o in rows" :key="o.id" class="border-b border-brand/5 transition hover:bg-brand-soft/40">
+              <td v-if="manualMode" class="w-10 px-4 py-3">
+                <input
+                  type="checkbox"
+                  :checked="selected.has(o.id)"
+                  :disabled="!canBatchOrder(o)"
+                  :aria-label="`Select order ${o.reference}`"
+                  @change="toggleSelect(o.id)"
+                />
+              </td>
               <td class="px-4 py-3">
                 <button type="button" class="font-mono font-bold text-brand hover:underline" @click="openDetail(o.id)">{{ o.reference }}</button>
+              </td>
+              <td v-if="manualMode" class="px-4 py-3">
+                <button
+                  v-if="o.batch_code"
+                  type="button"
+                  class="font-mono text-[11px] font-bold text-brand hover:underline"
+                  @click="viewBatch(o.batch_code)"
+                >{{ o.batch_code }}</button>
+                <span v-else class="text-muted">—</span>
               </td>
               <td class="px-4 py-3 font-semibold text-brand-dark">{{ o.package }}</td>
               <td class="px-4 py-3"><span class="rounded bg-brand-soft px-1.5 py-0.5 font-extrabold text-brand">{{ o.network || '—' }}</span></td>
@@ -194,35 +421,116 @@ onMounted(() => {
       <!-- Mobile cards -->
       <ul v-if="rows.length" class="space-y-3 lg:hidden">
         <li v-for="o in rows" :key="o.id" class="clay rounded-3xl bg-surface p-4">
-          <button type="button" class="flex w-full items-start justify-between gap-2 text-left" @click="openDetail(o.id)">
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <p class="font-mono text-[11px] font-bold text-brand">{{ o.reference }}</p>
-                <span class="rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-extrabold text-brand">{{ o.network || '—' }}</span>
-                <span
-                  v-if="o.store"
-                  class="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700"
-                >{{ o.store.name }}</span>
-                <span
-                  v-else-if="o.source === 'partner' || o.tenant"
-                  class="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700"
-                >Partner{{ o.tenant ? ' · ' + o.tenant.name : '' }}</span>
-                <span v-else class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">Main</span>
+          <div class="flex items-start gap-3">
+            <input
+              v-if="manualMode"
+              type="checkbox"
+              class="mt-1"
+              :checked="selected.has(o.id)"
+              :disabled="!canBatchOrder(o)"
+              :aria-label="`Select order ${o.reference}`"
+              @change="toggleSelect(o.id)"
+            />
+            <button type="button" class="flex min-w-0 flex-1 items-start justify-between gap-2 text-left" @click="openDetail(o.id)">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="font-mono text-[11px] font-bold text-brand">{{ o.reference }}</p>
+                  <span class="rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-extrabold text-brand">{{ o.network || '—' }}</span>
+                  <span
+                    v-if="o.store"
+                    class="rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700"
+                  >{{ o.store.name }}</span>
+                  <span
+                    v-else-if="o.source === 'partner' || o.tenant"
+                    class="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700"
+                  >Partner{{ o.tenant ? ' · ' + o.tenant.name : '' }}</span>
+                  <span v-else class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500">Main</span>
+                  <span v-if="o.batch_code" class="rounded-full bg-brand-soft px-1.5 py-0.5 font-mono text-[10px] font-bold text-brand">{{ o.batch_code }}</span>
+                </div>
+                <p class="mt-1 truncate font-heading text-sm font-bold text-brand-dark">{{ o.package }}</p>
+                <p class="mt-0.5 text-xs text-muted">{{ o.phone }} · {{ o.provider || '—' }}</p>
               </div>
-              <p class="mt-1 truncate font-heading text-sm font-bold text-brand-dark">{{ o.package }}</p>
-              <p class="mt-0.5 text-xs text-muted">{{ o.phone }} · {{ o.provider || '—' }}</p>
-            </div>
-            <div class="flex shrink-0 flex-col items-end gap-1.5">
-              <span class="font-heading text-base font-black text-brand">{{ currency(o.amount) }}</span>
-              <StatusPill :status="o.status" small />
-            </div>
-          </button>
+              <div class="flex shrink-0 flex-col items-end gap-1.5">
+                <span class="font-heading text-base font-black text-brand">{{ currency(o.amount) }}</span>
+                <StatusPill :status="o.status" small />
+              </div>
+            </button>
+          </div>
         </li>
       </ul>
 
       <Pagination :page="meta.current_page" :total-pages="meta.last_page" :total="meta.total" @update:page="page" />
+
+      <!-- Manual batches (Manual mode only) -->
+      <div v-if="manualMode" class="clay rounded-3xl bg-surface p-4">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-heading text-sm font-bold text-brand-dark">Manual batches</h2>
+            <p class="text-[11px] font-medium text-muted">Create batches above, then update each batch's status together.</p>
+          </div>
+          <button type="button" class="rounded-xl bg-brand-soft px-3 py-1.5 text-[11px] font-bold text-brand transition hover:bg-brand/10" @click="loadBatches">
+            ↻ Batches
+          </button>
+        </div>
+
+        <p v-if="!batches.length" class="rounded-2xl bg-bg px-3.5 py-4 text-center text-xs font-medium text-muted">
+          No manual batches yet. Select orders above to create one.
+        </p>
+
+        <div v-else class="space-y-2.5">
+          <div v-for="b in batches" :key="b.id" class="clay-well rounded-2xl bg-bg p-3.5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="font-mono text-xs font-bold text-brand">{{ b.code }}</p>
+                  <span class="rounded-full px-2 py-0.5 text-[10px] font-bold" :class="b.status === 'completed' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'">{{ b.status }}</span>
+                  <span class="text-[11px] font-semibold text-muted">{{ b.item_count }} order(s)</span>
+                </div>
+                <p class="mt-1 text-[11px] font-medium text-muted">
+                  {{ b.created_by || 'admin' }} · {{ formatDateTime(b.created_at) }}
+                  <template v-if="b.note"> · {{ b.note }}</template>
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="rounded-xl bg-surface px-3 py-1.5 text-[11px] font-bold text-brand transition hover:bg-brand-soft" @click="exportCsv({ batch_code: b.code })">
+                  Export CSV
+                </button>
+                <button type="button" class="rounded-xl bg-surface px-3 py-1.5 text-[11px] font-bold text-brand transition hover:bg-brand-soft" @click="viewBatch(b.code)">
+                  View orders
+                </button>
+              </div>
+            </div>
+
+            <div v-if="batchUpdates[b.code]" class="mt-2.5 flex flex-wrap items-center gap-2">
+              <select v-model="batchUpdates[b.code].status" class="clay-well rounded-xl bg-surface px-3 py-2 text-xs font-semibold text-brand-dark outline-none">
+                <option v-for="s in BATCH_STATUSES" :key="s" :value="s">{{ s }}</option>
+              </select>
+              <input
+                v-model="batchUpdates[b.code].note"
+                type="text"
+                placeholder="Note (optional)"
+                class="clay-well min-w-[10rem] flex-1 rounded-xl bg-surface px-3 py-2 text-xs font-medium text-brand-dark outline-none placeholder:text-muted/40"
+              />
+              <button
+                type="button"
+                class="clay-btn rounded-xl bg-gradient-to-r from-brand to-brand-dark px-3.5 py-2 text-xs font-extrabold text-white transition disabled:opacity-40"
+                :disabled="batchBusy"
+                @click="updateBatch(b)"
+              >
+                Update batch status
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </template>
 
-    <OrderDetailSheet v-if="activeDetail" :order-id="activeDetail" @close="activeDetail = null" @updated="loadCore" />
+    <OrderDetailSheet
+      v-if="activeDetail"
+      :order-id="activeDetail"
+      :manual-mode="manualMode"
+      @close="activeDetail = null"
+      @updated="loadCore"
+    />
   </div>
 </template>

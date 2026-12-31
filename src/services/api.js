@@ -234,11 +234,11 @@ export const adminApi = {
     request('POST', '/v1/admin/login', { email, password }, { allow401: true }),
   me: () => request('GET', '/v1/admin/me'),
 
-  // Shop open/close switch shown on the overview page.
+  // Shop open/close switch shown on the settings page.
   getSiteStatus: () => request('GET', '/v1/admin/site'),
   setSiteStatus: (closed) => request('PUT', '/v1/admin/site', { closed }),
 
-  // Auto-routing (automatic provider fail-over) switch shown on the overview.
+  // Auto-routing (automatic provider fail-over) switch shown on the settings page.
   getRoutingPolicy: () => request('GET', '/v1/admin/routing-policy'),
   setRoutingPolicy: (enabled) => request('PUT', '/v1/admin/routing-policy', { auto_routing_enabled: enabled }),
 

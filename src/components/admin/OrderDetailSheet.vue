@@ -47,11 +47,11 @@ const refreshStatus = async () => {
   }
 }
 
-const retry = async (providerId = null) => {
+const retry = async (providerId = null, category = 'normal') => {
   acting.value = true
   try {
-    await adminApi.retry(props.orderId, providerId)
-    toast('Resubmission started.', 'success')
+    await adminApi.retry(props.orderId, providerId, category)
+    toast(category === 'express' ? 'Express resubmission started.' : 'Resubmission started.', 'success')
     await load()
     emit('updated')
   } catch (err) {
@@ -63,21 +63,32 @@ const retry = async (providerId = null) => {
 
 const retryPickerOpen = ref(false)
 const retryProviders = ref([])
-const selectedProviderId = ref(null)
+const expressOption = ref(null)
+const retryChoice = ref(null)
 const loadingRetryProviders = ref(false)
+
+const selectedCategory = computed(() => (retryChoice.value === 'express' ? 'express' : 'normal'))
+const selectedProviderId = computed(() =>
+  retryChoice.value && retryChoice.value !== 'express' ? Number(retryChoice.value) : null,
+)
 
 const openRetryPicker = async () => {
   loadingRetryProviders.value = true
-  selectedProviderId.value = null
+  retryChoice.value = null
   retryProviders.value = []
+  expressOption.value = null
   try {
     const res = await adminApi.retryProviders(props.orderId)
-    retryProviders.value = (res.data || res)?.eligible_providers || []
-    const current = (res.data || res)?.order
+    const data = res.data || res
+    retryProviders.value = data?.eligible_providers || []
+    expressOption.value = data?.express_option || null
+    const current = data?.order
     if (current?.current_provider_id) {
-      selectedProviderId.value = current.current_provider_id
+      retryChoice.value = String(current.current_provider_id)
     } else if (retryProviders.value.length) {
-      selectedProviderId.value = retryProviders.value[0].provider_id
+      retryChoice.value = String(retryProviders.value[0].provider_id)
+    } else if (expressOption.value) {
+      retryChoice.value = 'express'
     }
   } catch (err) {
     toast(err?.message || 'Could not load retry options.', 'error')
@@ -99,19 +110,16 @@ const retryWithCurrent = async () => {
 }
 
 const confirmRetry = async () => {
+  if (selectedCategory.value === 'express') {
+    if (!expressOption.value) return
+    if (!window.confirm(`Retry this order as ${expressOption.value.package_name} on ${expressOption.value.provider_name}? The customer keeps the amount already paid; any extra provider cost is absorbed.`)) return
+    retryPickerOpen.value = false
+    await retry(null, 'express')
+    return
+  }
   if (!selectedProviderId.value) return
   retryPickerOpen.value = false
-  acting.value = true
-  try {
-    await adminApi.retry(props.orderId, selectedProviderId.value)
-    toast('Resubmission started.', 'success')
-    await load()
-    emit('updated')
-  } catch (err) {
-    toast(err?.message || 'Retry failed.', 'error')
-  } finally {
-    acting.value = false
-  }
+  await retry(selectedProviderId.value)
 }
 
 const cancelRefund = async (refundId) => {
@@ -383,8 +391,8 @@ const attemptsRev = computed(() =>
           <div class="min-w-0">
             <p class="font-mono truncate text-sm font-bold text-brand-dark">{{ order?.reference || `#${orderId}` }}</p>
             <p class="mt-0.5 text-[11px] font-medium text-muted">
-              Choose a provider to resubmit this {{ order?.status?.toLowerCase() }} order to.
-              The order will be submitted to the provider's matching package for
+              Choose a provider to resubmit this {{ order?.status?.toLowerCase() }} order to,
+              or upgrade it to an Express bundle on EmmaData for
               {{ order?.network || 'this network' }}.
             </p>
           </div>
@@ -403,7 +411,7 @@ const attemptsRev = computed(() =>
             <div class="h-8 w-8 animate-spin rounded-full border-4 border-brand/15 border-t-brand"></div>
           </div>
 
-          <div v-else-if="!retryProviders.length" class="py-8 text-center">
+          <div v-else-if="!retryProviders.length && !expressOption" class="py-8 text-center">
             <p class="text-sm font-bold text-brand-dark">No other providers available</p>
             <p class="mt-1 text-xs text-muted">
               This order's package is only available on the current provider.
@@ -422,8 +430,8 @@ const attemptsRev = computed(() =>
           </div>
 
           <template v-else>
-            <p class="mb-3 text-[11px] font-bold tracking-widest text-muted uppercase">Select provider</p>
-            <ul class="space-y-2">
+            <p v-if="retryProviders.length" class="mb-3 text-[11px] font-bold tracking-widest text-muted uppercase">Select provider</p>
+            <ul v-if="retryProviders.length" class="space-y-2">
               <li
                 v-for="p in retryProviders"
                 :key="p.provider_id"
@@ -432,8 +440,8 @@ const attemptsRev = computed(() =>
                 <label class="flex items-start gap-3 cursor-pointer">
                   <input
                     type="radio"
-                    v-model="selectedProviderId"
-                    :value="p.provider_id"
+                    v-model="retryChoice"
+                    :value="String(p.provider_id)"
                     class="mt-0.5 h-4 w-4 cursor-pointer appearance-none rounded-full border-2 border-brand/20 text-brand bg-surface shadow-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                   />
                   <div class="min-w-0">
@@ -450,6 +458,34 @@ const attemptsRev = computed(() =>
                 </label>
               </li>
             </ul>
+
+            <div v-if="expressOption" class="mt-4">
+              <p class="mb-3 text-[11px] font-bold tracking-widest text-muted uppercase">Or upgrade to Express</p>
+              <div class="clay rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5">
+                <label class="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="radio"
+                    v-model="retryChoice"
+                    value="express"
+                    class="mt-0.5 h-4 w-4 cursor-pointer appearance-none rounded-full border-2 border-emerald/30 text-emerald-700 bg-surface shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald/30"
+                  />
+                  <div class="min-w-0">
+                    <p class="font-semibold text-sm text-brand-dark">
+                      {{ expressOption.package_name }}
+                      <span class="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold tracking-wider text-emerald-700 uppercase">Express</span>
+                    </p>
+                    <p class="text-[11px] text-muted">
+                      {{ expressOption.provider_name }}
+                      <span v-if="expressOption.size_label" class="ml-1 text-muted/60">· {{ expressOption.size_label }}</span>
+                      <span class="ml-1 text-muted/40">· provider cost {{ expressOption.provider_price }}</span>
+                    </p>
+                    <p class="mt-1 text-[11px] font-medium text-emerald-800">
+                      Customer keeps their paid amount; any extra provider cost is absorbed.
+                    </p>
+                  </div>
+                </label>
+              </div>
+            </div>
           </template>
         </div>
 
@@ -464,11 +500,11 @@ const attemptsRev = computed(() =>
           </button>
           <button
             type="button"
-            :disabled="!selectedProviderId || acting"
+            :disabled="!retryChoice || acting"
             class="clay-btn rounded-xl bg-gradient-to-r from-brand to-brand-dark px-4 py-2 text-xs font-extrabold text-white transition disabled:opacity-40"
             @click="confirmRetry"
           >
-            Retry with selected provider
+            {{ selectedCategory === 'express' ? 'Retry as Express' : 'Retry with selected provider' }}
           </button>
         </div>
       </div>

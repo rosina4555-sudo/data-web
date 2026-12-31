@@ -294,7 +294,11 @@ export const adminApi = {
     request('POST', `/v1/admin/orders/${id}/status`, { status, note }),
   refreshStatus: (id) => request('POST', `/v1/admin/orders/${id}/refresh-status`),
   retryProviders: (id) => request('GET', `/v1/admin/orders/${id}/retry-providers`),
-  retry: (id, providerId = null) => request('POST', `/v1/admin/orders/${id}/retry`, providerId ? { provider_id: providerId } : {}),
+  retry: (id, providerId = null, category = 'normal') => request(
+    'POST',
+    `/v1/admin/orders/${id}/retry`,
+    category === 'express' ? { category: 'express' } : (providerId ? { provider_id: providerId } : {}),
+  ),
 
   // Refunds
   getRefunds: (params = {}) => {

@@ -213,6 +213,7 @@ export const api = {
   },
   initPayment: (ref, email = null) =>
     request('POST', `/v1/orders/${encodeURIComponent(ref)}/init`, email ? { email } : {}),
+  verifyPayment: (ref) => request('POST', `/v1/orders/${encodeURIComponent(ref)}/verify`, {}),
   getOrder: (ref) => request('GET', `/v1/orders/${encodeURIComponent(ref)}`),
   // The published API reference. Public like the rest of this block: it is
   // read before any credentials exist. allow401 keeps the reader on the page

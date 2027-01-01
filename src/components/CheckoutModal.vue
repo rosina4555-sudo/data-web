@@ -156,6 +156,14 @@ const buy = async () => {
         },
       })
       verifying.value = true
+      // Paystack has confirmed the charge in the popup. Ask our backend to
+      // verify it directly so the order claims even if the webhook is delayed
+      // or misconfigured; polling still covers any remaining propagation.
+      try {
+        await api.verifyPayment(ref)
+      } catch {
+        /* fall back to polling and the webhook */
+      }
     } catch (payErr) {
       if (payErr?.message === 'Payment cancelled') {
         toast('Payment cancelled. Your order is still open.', 'info')

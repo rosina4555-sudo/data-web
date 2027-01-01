@@ -64,6 +64,11 @@ const resumePayment = async (order) => {
     const initReq = await api.initPayment(order.reference, null)
     const payment = initReq.payment || {}
     await openPaystack({ accessCode: payment.access_code })
+    try {
+      await api.verifyPayment(order.reference)
+    } catch {
+      /* fall back to polling and the webhook */
+    }
     toast('Payment sent — checking your order…', 'info')
     await runLookup(order.reference)
   } catch (err) {

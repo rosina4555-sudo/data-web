@@ -11,6 +11,7 @@ import { storefrontApi } from '../services/storeApi'
 import { SITE } from '../site'
 
 const query = ref('')
+const phoneQuery = ref('')
 const orders = ref([])
 const loading = ref(false)
 const searched = ref(false)
@@ -25,22 +26,30 @@ const storeWhatsapp = ref('')
 
 let pollTimer = null
 let lastQuery = ''
+let lastPhone = ''
 
 const hasActive = computed(() => orders.value.some((o) => isActivePayment(o.status)))
 
 const runLookup = async (q = query.value, noActivePoll = false) => {
   const term = q.trim()
-  if (!term) return
+  const phone = phoneQuery.value.trim()
+  if (!term || !phone) {
+    error.value = 'Enter both your order reference and phone number.'
+    searched.value = true
+    orders.value = []
+    return
+  }
   error.value = ''
   loading.value = true
   searched.value = true
   lastQuery = term
+  lastPhone = phone
   try {
-    const res = await api.lookup(term)
+    const res = await api.lookup(term, phone)
     orders.value = res.orders || []
     stopPolling()
     if (hasActive.value && !noActivePoll) {
-      pollTimer = setInterval(() => runLookup(term, true), 5000)
+      pollTimer = setInterval(() => runLookup(lastQuery, true), 5000)
     }
   } catch (err) {
     orders.value = []
@@ -61,15 +70,17 @@ onUnmounted(stopPolling)
 const resumePayment = async (order) => {
   resuming.value[order.reference] = true
   try {
-    const initReq = await api.initPayment(order.reference, null)
+    const initReq = await api.initPayment(order.reference, null, order.phone)
     const payment = initReq.payment || {}
     await openPaystack({ accessCode: payment.access_code })
     try {
-      await api.verifyPayment(order.reference)
+      await api.verifyPayment(order.reference, order.phone)
     } catch {
       /* fall back to polling and the webhook */
     }
     toast('Payment sent — checking your order…', 'info')
+    query.value = order.reference
+    phoneQuery.value = order.phone
     await runLookup(order.reference)
   } catch (err) {
     if (err?.message !== 'Payment cancelled') {
@@ -101,9 +112,11 @@ onMounted(() => {
   }
 
   const reference = params.get('ref')
+  const phone = params.get('phone')
   if (reference) {
     query.value = reference
-    runLookup(query.value)
+    if (phone) phoneQuery.value = phone
+    if (phone) runLookup(query.value)
   }
 })
 </script>
@@ -122,12 +135,13 @@ onMounted(() => {
       <section class="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark via-brand to-accent p-5 text-center text-white sm:p-8 md:rounded-[2rem]">
         <div class="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent"></div>
         <h1 class="font-heading text-xl font-bold tracking-tight sm:text-2xl">Track your data order</h1>
-        <p class="mt-1.5 text-xs text-white/80 sm:text-sm">Enter your order reference or phone number.</p>
-        <form class="mx-auto mt-4 flex w-full max-w-sm items-center gap-2 sm:gap-3" @submit.prevent="runLookup()">
+        <p class="mt-1.5 text-xs text-white/80 sm:text-sm">Enter your order reference and phone number.</p>
+        <form class="mx-auto mt-4 flex w-full max-w-md flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-3" @submit.prevent="runLookup()">
           <div class="relative flex-1">
             <svg class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-white/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
-            <input v-model="query" type="search" placeholder="e.g. TB-20260912-BA1ACC or 024…" class="w-full rounded-2xl border border-white/15 bg-black/15 py-3 pr-4 pl-10 text-sm font-medium text-white placeholder:text-white/55 focus:border-white/35 focus:outline-none" />
+            <input v-model="query" type="search" placeholder="Reference e.g. TB-20260912-BA1ACC" class="w-full rounded-2xl border border-white/15 bg-black/15 py-3 pr-4 pl-10 text-sm font-medium text-white placeholder:text-white/55 focus:border-white/35 focus:outline-none" />
           </div>
+          <input v-model="phoneQuery" type="tel" placeholder="Phone e.g. 024…" class="w-full rounded-2xl border border-white/15 bg-black/15 px-4 py-3 text-sm font-medium text-white placeholder:text-white/55 focus:border-white/35 focus:outline-none sm:w-40" />
           <button type="submit" class="clay-btn-light shrink-0 rounded-2xl bg-surface px-5 py-3 text-sm font-bold text-brand sm:px-6">Track</button>
         </form>
       </section>
@@ -156,7 +170,7 @@ onMounted(() => {
 
           <div v-if="!orders.length" class="clay flex flex-col items-center justify-center rounded-3xl border border-brand/10 bg-surface py-10 text-center">
             <p class="font-heading text-base font-bold text-brand-dark/70">No orders found</p>
-            <p class="mt-1 text-sm text-muted">Double-check the reference or phone number.</p>
+            <p class="mt-1 text-sm text-muted">Double-check the reference and phone number.</p>
           </div>
 
           <ul class="space-y-3">

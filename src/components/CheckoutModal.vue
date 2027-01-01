@@ -94,7 +94,7 @@ const pollUntilSettled = async () => {
   const tick = async () => {
     if (closed) return
     try {
-      const res = await api.getOrder(ref)
+      const res = await api.getOrder(ref, normalizedPhone.value)
       const o = res.order || res
       order.value = o
       if (o.status !== 'PENDING_PAYMENT') {
@@ -142,7 +142,7 @@ const buy = async () => {
     order.value = created.order || created
     const ref = order.value.reference
 
-    const initReq = await api.initPayment(ref, email.value || null)
+    const initReq = await api.initPayment(ref, email.value || null, normalizedPhone.value)
     const payment = initReq.payment || {}
 
     step.value = 'awaiting'
@@ -160,7 +160,7 @@ const buy = async () => {
       // verify it directly so the order claims even if the webhook is delayed
       // or misconfigured; polling still covers any remaining propagation.
       try {
-        await api.verifyPayment(ref)
+        await api.verifyPayment(ref, normalizedPhone.value)
       } catch {
         /* fall back to polling and the webhook */
       }

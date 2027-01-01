@@ -211,22 +211,23 @@ export const api = {
     const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}
     return request('POST', '/v1/orders', { package_id: packageId, phone }, { headers })
   },
-  initPayment: (ref, email = null) =>
-    request('POST', `/v1/orders/${encodeURIComponent(ref)}/init`, email ? { email } : {}),
-  verifyPayment: (ref) => request('POST', `/v1/orders/${encodeURIComponent(ref)}/verify`, {}),
-  getOrder: (ref) => request('GET', `/v1/orders/${encodeURIComponent(ref)}`),
+  initPayment: (ref, email = null, phone = null) =>
+    request('POST', `/v1/orders/${encodeURIComponent(ref)}/init`, {
+      ...(email ? { email } : {}),
+      ...(phone ? { phone } : {}),
+    }),
+  verifyPayment: (ref, phone = null) =>
+    request('POST', `/v1/orders/${encodeURIComponent(ref)}/verify`, phone ? { phone } : {}),
+  getOrder: (ref, phone = null) =>
+    request('GET', `/v1/orders/${encodeURIComponent(ref)}${phone ? `?phone=${encodeURIComponent(phone)}` : ''}`),
   // The published API reference. Public like the rest of this block: it is
   // read before any credentials exist. allow401 keeps the reader on the page
   // if a stored token happens to be stale — losing your session must not cost
   // you the documentation you were reading.
   getPartnerApiReference: () =>
     request('GET', '/v1/docs/partner-api', null, { allow401: true }),
-  lookup: (query) => {
-    const key = query.trim()
-    const isRef = /[A-Za-z]/.test(key)
-    const qs = isRef ? `ref=${encodeURIComponent(key)}` : `phone=${encodeURIComponent(key)}`
-    return request('GET', `/v1/lookup?${qs}`)
-  },
+  lookup: (ref, phone) =>
+    request('GET', `/v1/lookup?ref=${encodeURIComponent(ref.trim())}&phone=${encodeURIComponent(phone.trim())}`),
 }
 
 /* ── Admin API (JWT required) ───────────────────────── */
